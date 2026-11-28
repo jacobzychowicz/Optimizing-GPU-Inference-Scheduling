@@ -239,6 +239,39 @@ def remote_command(host, gpu_bench_args):
     return " ".join(parts)
 
 
+def local_python_host(python):
+    """A pseudo-host that runs the bundle with a Python on this machine, with no SSH.
+
+    The packaged app has no PyTorch, so a live run of a Python-backend model goes
+    through the machine's own Python (where PyTorch is installed), exactly the way
+    an SSH run goes through the server's Python.
+    """
+    return {"name": "local", "host": "this computer", "local": True, "python": python}
+
+
+def local_command(host, gpu_bench_args):
+    from gpu_bench.gpus import split_python
+    from gpu_bench.store import home
+
+    code = base64.b64encode(_BOOTSTRAP.encode("utf-8")).decode("ascii")
+    run_id = "run-" + uuid.uuid4().hex[:12]
+    workdir = str(home() / "runs")  # per user; each run removes its own folder when it ends
+    return split_python(host["python"]) + [
+        "-c", "import base64,sys;exec(base64.b64decode(sys.argv[1]))", code, workdir, run_id, *gpu_bench_args,
+    ]
+
+
+def needs_outside_python(model_path, mode):
+    """True when this process can't run the model itself: a live run of a Python-backend
+    model from the packaged app, which has no PyTorch inside."""
+    import sys
+
+    if mode != "live" or not getattr(sys, "frozen", False):
+        return False
+    backend = load_json(model_path).get("backend") or {}
+    return backend.get("type") == "python"
+
+
 # bundle -------------------------------------------------------------------
 
 
@@ -323,7 +356,10 @@ def _stream(host, gpu_bench_args, bundle, on_line, cancel=None):
     """Run gpu-bench on the server. Calls on_line for each stdout line. Returns (code, stderr tail)."""
     if uses_password(host):
         return _stream_password(host, gpu_bench_args, bundle, on_line, cancel)
-    command = ssh_command(host, remote_command(host, gpu_bench_args))
+    if host.get("local"):
+        command = local_command(host, gpu_bench_args)
+    else:
+        command = ssh_command(host, remote_command(host, gpu_bench_args))
     try:
         proc = subprocess.Popen(
             command,
@@ -333,7 +369,8 @@ def _stream(host, gpu_bench_args, bundle, on_line, cancel=None):
             **quiet_popen_kwargs(),
         )
     except OSError as exc:
-        raise RuntimeError(f"cannot start ssh: {exc}") from exc
+        what = host["python"] if host.get("local") else "ssh"
+        raise RuntimeError(f"cannot start {what}: {exc}") from exc
 
     stderr = deque(maxlen=60)
 
@@ -349,8 +386,12 @@ def _stream(host, gpu_bench_args, bundle, on_line, cancel=None):
             stderr.append(raw.decode("utf-8", "replace").rstrip())
 
     def watch():
+        # cancel.wait() doubles as the pause between checks. Without a cancel event,
+        # sleep instead: a bare loop here spins a whole CPU core for the entire run.
         while proc.poll() is None:
-            if cancel is not None and cancel.wait(0.2):
+            if cancel is None:
+                time.sleep(0.2)
+            elif cancel.wait(0.2):
                 proc.kill()
                 return
 
@@ -390,7 +431,9 @@ def _stream_password(host, gpu_bench_args, bundle, on_line, cancel=None):
 
         def watch():
             while not channel.exit_status_ready() and not channel.closed:
-                if cancel is not None and cancel.wait(0.2):
+                if cancel is None:
+                    time.sleep(0.2)
+                elif cancel.wait(0.2):
                     client.close()
                     return
 
@@ -427,6 +470,9 @@ def explain_failure(host, code, stderr):
         hints.append(f"Python was not found on {dest}. Set this host's Python (for example python3 or a venv path).")
     if "syntaxerror" in lowered:
         hints.append("The server's Python is too old. gpu-bench needs Python 3.8 or newer.")
+    if host.get("local"):
+        tail = "\n".join(stderr[-15:]) or "(it printed nothing)"
+        return f"the run with {host['python']} failed (exit code {code}).\n{tail}"
     tail = "\n".join(stderr[-15:]) or "(ssh printed nothing)"
     message = f"run on {dest} failed (exit code {code}).\n{tail}"
     if hints:
@@ -441,7 +487,10 @@ def run(host, workload_path, model_path, schedulers, mode="simulate", repeats=1,
     emit = emit or (lambda _event: None)
     bundle, file_args = build_bundle(workload_path, model_path, schedulers)
     args = ["run", "--events", "--mode", mode, "--repeat", str(repeats), *file_args]
-    emit({"event": "log", "message": f"Connecting to {describe_host(host)}"})
+    if host.get("local"):
+        emit({"event": "log", "message": f"Running the model with {host['python']} (this app has no PyTorch inside)"})
+    else:
+        emit({"event": "log", "message": f"Connecting to {describe_host(host)}"})
     box = {}
 
     def on_line(line):
@@ -465,8 +514,12 @@ def run(host, workload_path, model_path, schedulers, mode="simulate", repeats=1,
     result = box.get("result")
     if result is None or code != 0:
         raise RuntimeError(explain_failure(host, code, stderr))
-    result["target"] = host["name"]
-    result["host"] = describe_host(host)
+    if host.get("local"):
+        result["target"] = "local"
+        result["python_used"] = host["python"]
+    else:
+        result["target"] = host["name"]
+        result["host"] = describe_host(host)
     emit({"event": "result", "data": result})
     return result
 

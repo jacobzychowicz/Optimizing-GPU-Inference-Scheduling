@@ -347,6 +347,85 @@ class PackagedAppTests(TempHome):
             self.assertIn(f"gpu_bench/{module}.py", names)
 
 
+class FrozenAppTests(TempHome):
+    """The packaged app has no PyTorch, so it runs Python-backend models with the machine's own Python."""
+
+    def setUp(self):
+        super().setUp()
+        self._env = os.environ.get("GPU_BENCH_PYTHON")
+        os.environ["GPU_BENCH_PYTHON"] = sys.executable
+        sys.frozen = True
+
+    def tearDown(self):
+        del sys.frozen
+        if self._env is None:
+            os.environ.pop("GPU_BENCH_PYTHON", None)
+        else:
+            os.environ["GPU_BENCH_PYTHON"] = self._env
+        super().tearDown()
+
+    def python_model(self):
+        self.write("backends/b.py", (
+            "import sys, time\n"
+            "def load(config):\n"
+            "    return {'frozen_here': getattr(sys, 'frozen', False)}\n"
+            "def infer(state, job):\n"
+            "    assert not state['frozen_here']\n"
+            "    time.sleep(0.01)\n"
+        ))
+        return self.tiny({"backend": {"type": "python", "module": "backends/b.py"}})
+
+    def test_live_python_backend_runs_in_the_outside_python(self):
+        from gpu_bench.cli import run_anywhere
+
+        workload, model = self.python_model()
+        logs = []
+        result = run_anywhere(None, workload, model, FIFO, "live", 1,
+                              lambda event: logs.append(event.get("message", "")))
+        self.assertEqual(result["target"], "local")
+        self.assertEqual(result["python_used"], sys.executable)
+        self.assertEqual(len(result["results"][0]["jobs"]), 2)
+        self.assertTrue(any("Running the model with" in line for line in logs))
+
+    def test_waiting_on_the_child_does_not_spin_the_cpu(self):
+        import time
+
+        from gpu_bench.cli import run_anywhere
+
+        self.write("backends/b.py", "import time\ndef infer(state, job):\n    time.sleep(0.5)\n")
+        workload, model = self.tiny({"backend": {"type": "python", "module": "backends/b.py"}})
+        wall, cpu = time.perf_counter(), time.process_time()
+        run_anywhere(None, workload, model, FIFO, "live", 1)  # no cancel event, like the command line
+        wall, cpu = time.perf_counter() - wall, time.process_time() - cpu
+        self.assertGreater(wall, 1.0)
+        self.assertLess(cpu, wall * 0.5, "the parent busy-waits while the run goes on")
+
+    def test_simulation_and_formula_models_stay_in_process(self):
+        _workload, plain = self.tiny()
+        self.assertFalse(remote.needs_outside_python(plain, "live"))
+        _workload, model = self.python_model()
+        self.assertFalse(remote.needs_outside_python(model, "simulate"))
+        self.assertTrue(remote.needs_outside_python(model, "live"))
+
+    def test_torch_probe_asks_the_outside_python(self):
+        from gpu_bench.gpus import torch_info
+
+        info = torch_info()
+        self.assertEqual(info["python"], sys.executable)
+        self.assertIn("installed", info)
+
+    def test_clear_error_without_any_python(self):
+        from unittest import mock
+
+        from gpu_bench.cli import run_anywhere
+
+        workload, model = self.python_model()
+        os.environ.pop("GPU_BENCH_PYTHON")
+        with mock.patch("shutil.which", return_value=None):
+            with self.assertRaisesRegex(ValueError, "GPU_BENCH_PYTHON"):
+                run_anywhere(None, workload, model, FIFO, "live", 1)
+
+
 class ChartTests(unittest.TestCase):
     def test_axis_reaches_the_largest_value(self):
         try:

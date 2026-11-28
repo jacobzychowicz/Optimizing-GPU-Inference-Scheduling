@@ -292,11 +292,23 @@ def cmd_run(argv):
 
 def run_anywhere(host, workload_path, model_path, schedulers, mode, repeats, emit=None, cancel=None):
     """Run on this machine, or on host over SSH when host is given."""
+    from gpu_bench.remote import local_python_host, needs_outside_python, run
+
+    if host is None and needs_outside_python(model_path, mode):
+        from gpu_bench.gpus import find_python
+
+        python = find_python()
+        if not python:
+            raise ValueError(
+                "this model runs Python code (PyTorch), which the packaged app doesn't include. "
+                "Install Python 3.8+ with PyTorch, or set GPU_BENCH_PYTHON to a Python that has it, "
+                "or run it on an SSH host."
+            )
+        return run(local_python_host(python), workload_path, model_path, schedulers, mode, repeats, emit, cancel)
     if host is None:
         from gpu_bench.runner import execute
 
         return execute(workload_path, model_path, schedulers, mode, repeats, emit, cancel)
-    from gpu_bench.remote import run
 
     return run(host, workload_path, model_path, schedulers, mode, repeats, emit, cancel)
 

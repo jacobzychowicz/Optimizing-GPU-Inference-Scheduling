@@ -1,0 +1,6 @@
+{
+  "name": "sleep-python",
+  "description": "Test model: a Python backend that sleeps, so live mode can be checked without a GPU.",
+  "runtime": {"base_ms": 0, "per_token_ms": 1, "token_field": "max_tokens"},
+  "backend": {"type": "python", "module": "sleep_backend.py", "config": {"ms_per_token": 1}}
+}

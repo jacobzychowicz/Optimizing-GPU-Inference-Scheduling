@@ -1,6 +1,7 @@
 """Find the GPUs on this machine and sample their use while a live run is going."""
 
 import importlib.util
+import os
 import platform
 import shutil
 import socket
@@ -61,8 +62,68 @@ def query_nvidia():
     return gpus
 
 
+def find_python():
+    """The Python that runs Python-backend models.
+
+    From a Python install, that is the Python running gpu-bench. The packaged app has
+    no PyTorch inside, so it uses GPU_BENCH_PYTHON (a path, for example a venv's python)
+    or the first Python on PATH, the one where the user installed PyTorch. Returns None
+    when there is none.
+    """
+    if not getattr(sys, "frozen", False):
+        return sys.executable
+    chosen = os.environ.get("GPU_BENCH_PYTHON")
+    if chosen:
+        return chosen
+    for name in ("python3", "python", "py"):
+        found = shutil.which(name)
+        if found and "WindowsApps" not in found:  # the Microsoft Store stub, not a real Python
+            return found
+    return None
+
+
+def split_python(python):
+    """A Python setting as a command list: a path (spaces allowed) or e.g. `conda run -n x python`."""
+    if os.path.exists(python):
+        return [python]
+    import shlex
+
+    return shlex.split(python, posix=not sys.platform.startswith("win"))
+
+
+_TORCH_PROBE = r"""
+import json, sys
+sys.path.insert(0, sys.argv[1])
+from gpu_bench.gpus import torch_info
+print(json.dumps(torch_info()))
+"""
+
+
+def _external_torch_info():
+    """torch_info() as seen by find_python(), for the packaged app."""
+    import json
+    from pathlib import Path
+
+    python = find_python()
+    if not python:
+        return {"installed": False, "python": None}
+    package_parent = str(Path(__file__).resolve().parent.parent)
+    try:
+        out = subprocess.run(
+            split_python(python) + ["-c", _TORCH_PROBE, package_parent],
+            capture_output=True, text=True, timeout=120, **quiet_popen_kwargs(),
+        )
+        info = json.loads(out.stdout.strip().splitlines()[-1])
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+        return {"installed": False, "python": python, "error": f"could not run {python}"}
+    info["python"] = python
+    return info
+
+
 def torch_info():
     """Whether PyTorch is installed and which accelerators it can see."""
+    if getattr(sys, "frozen", False):
+        return _external_torch_info()
     if importlib.util.find_spec("torch") is None:
         return {"installed": False}
     try:
@@ -117,8 +178,15 @@ def format_probe(info):
         lines.append("gpus: no NVIDIA GPU found (nvidia-smi is missing or reports none)")
     torch = info.get("torch")
     if torch is not None:
-        if not torch.get("installed"):
-            lines.append("torch: not installed (needed only for the synthetic-gpu model)")
+        where = f" in {torch['python']}" if torch.get("python") else ""
+        if torch.get("error") and not torch.get("installed"):
+            lines.append(f"torch: {torch['error']}")
+        elif not torch.get("installed"):
+            if "python" in torch and not torch["python"]:
+                lines.append("torch: no Python found on PATH. Live runs of synthetic-gpu and xtts need Python with "
+                             "PyTorch; install it, or set GPU_BENCH_PYTHON to its path.")
+            else:
+                lines.append(f"torch: not installed{where} (needed only for live runs of synthetic-gpu and xtts)")
         elif torch.get("error"):
             lines.append(f"torch: installed but failed to import: {torch['error']}")
         else:
@@ -127,7 +195,7 @@ def format_probe(info):
                 seen.append(f"CUDA {torch.get('cuda_version')}: {', '.join(torch.get('devices') or [])}")
             if torch.get("mps"):
                 seen.append("Apple MPS")
-            lines.append(f"torch: {torch.get('version')}  " + ("; ".join(seen) if seen else "CPU only"))
+            lines.append(f"torch: {torch.get('version')}  " + ("; ".join(seen) if seen else "CPU only") + where)
     return "\n".join(lines)
 
 

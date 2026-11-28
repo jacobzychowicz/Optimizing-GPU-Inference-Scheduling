@@ -10,6 +10,14 @@ Copy this file to start your own backend: load() once, infer() per request.
 import time
 
 
+def _no_gpu_message(torch):
+    if getattr(torch.version, "cuda", None) is None and getattr(torch.version, "hip", None) is None:
+        return (f"no GPU visible to PyTorch: this PyTorch ({torch.__version__}) is a CPU-only build. "
+                "Install a CUDA build from https://pytorch.org/get-started/locally/.")
+    return (f"no GPU visible to PyTorch ({torch.__version__}, CUDA {torch.version.cuda}). "
+            "Check that nvidia-smi works and the driver supports this CUDA version.")
+
+
 def load(config):
     import torch
 
@@ -22,7 +30,7 @@ def load(config):
         elif config.get("allow_cpu"):
             device = "cpu"
         else:
-            raise RuntimeError("no GPU visible to PyTorch. Set config.allow_cpu to true to run on the CPU anyway.")
+            raise RuntimeError(_no_gpu_message(torch) + " Set config.allow_cpu to true to run on the CPU anyway.")
     size = int(config.get("matrix", 2048))
     dtype = getattr(torch, config.get("dtype", "float16" if device != "cpu" else "float32"))
     a = torch.randn(size, size, device=device, dtype=dtype)
