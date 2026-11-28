@@ -30,6 +30,11 @@ jobs:
           ./dist/GPU-Inference-Scheduler.exe list
           ./dist/GPU-Inference-Scheduler.exe narration-small fifo fair_share
           ./dist/GPU-Inference-Scheduler.exe hosts -h
+          # live runs: a worker process, and a Python backend run through the Python on PATH
+          # (the app has no PyTorch inside, so that's how synthetic-gpu and xtts run)
+          ./dist/GPU-Inference-Scheduler.exe token-mix fifo --model example-worker --live
+          ./dist/GPU-Inference-Scheduler.exe token-mix fifo --model tests/data/sleep-python.json --live
+          ./dist/GPU-Inference-Scheduler.exe gpus
       - uses: actions/upload-artifact@v6
         with:
           name: windows
@@ -50,6 +55,9 @@ jobs:
           ./dist/GPU-Inference-Scheduler-linux-x86_64 list
           ./dist/GPU-Inference-Scheduler-linux-x86_64 narration-small fifo fair_share
           ./dist/GPU-Inference-Scheduler-linux-x86_64 hosts -h
+          ./dist/GPU-Inference-Scheduler-linux-x86_64 token-mix fifo --model example-worker --live
+          ./dist/GPU-Inference-Scheduler-linux-x86_64 token-mix fifo --model tests/data/sleep-python.json --live
+          ./dist/GPU-Inference-Scheduler-linux-x86_64 gpus
       - name: Package
         # a tarball keeps the executable bit, which artifact zips drop
         run: tar -czf GPU-Inference-Scheduler-linux-x86_64.tar.gz -C dist GPU-Inference-Scheduler-linux-x86_64

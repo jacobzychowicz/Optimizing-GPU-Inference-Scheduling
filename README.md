@@ -62,11 +62,19 @@ On Linux/macOS you can also `chmod +x gpu-bench` and use `./gpu-bench` in place 
 
 ### 4. Run on a GPU
 
-**This machine** (NVIDIA + CUDA PyTorch, or Apple MPS):
+**This machine** (NVIDIA + CUDA PyTorch, or Apple MPS). Check the setup first, then run:
 
 ```
+python -m gpu_bench gpus                                           # should list your GPU and "torch: ... CUDA"
 python -m gpu_bench token-mix --model synthetic-gpu --live --repeat 3
 ```
+
+The downloaded apps don't include PyTorch (it's several GB). For `synthetic-gpu` and `xtts` they use the Python on your PATH, so install PyTorch there, or point `GPU_BENCH_PYTHON` at the Python that has it (a venv or conda env: `GPU_BENCH_PYTHON=~/venv/bin/python`). The app's `gpus` command shows which Python it found and whether that Python sees your GPU. Nothing is installed into that Python: each run sends the code over and removes it afterwards, like an SSH run.
+
+If `gpus` says:
+- **no NVIDIA GPU found**: the driver isn't installed or `nvidia-smi` isn't on PATH. GPU busy % and memory won't be recorded, but runs still work.
+- **torch: not installed**: `pip install torch` for that Python, choosing a CUDA build at [pytorch.org](https://pytorch.org/get-started/locally/).
+- **torch: ... CPU only**: PyTorch can't use the GPU. Either it's a CPU-only build (reinstall a CUDA build) or the driver is older than that build's CUDA version. A live run gives the exact reason.
 
 **The narration benchmark** (on the GPU machine, or add `--host NAME`):
 
@@ -95,7 +103,7 @@ Notes:
 - Key logins on Windows need the OpenSSH client (Settings → Optional features).
 - A password login shows a new server's key fingerprint once and asks you to trust it. A saved password the server rejects is deleted, and you're asked again.
 - For scripts with no terminal, set `GPU_BENCH_SSH_PASSWORD`.
-- The packaged apps have no PyTorch, so `synthetic-gpu` and `xtts` run live only on SSH hosts (or from a Python install). Worker backends need Python installed.
+- The packaged apps have no PyTorch inside. Live runs of `synthetic-gpu` and `xtts` use a Python with PyTorch: the one on PATH or `GPU_BENCH_PYTHON` on this machine, or the host's Python over SSH. Worker backends also need Python installed.
 
 ## Using it
 

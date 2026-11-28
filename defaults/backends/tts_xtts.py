@@ -35,7 +35,11 @@ def load(config):
 
     device = config.get("device", "cuda")
     if device.startswith("cuda") and not torch.cuda.is_available():
-        raise RuntimeError("PyTorch can't see a CUDA GPU on this machine")
+        if torch.version.cuda is None:
+            raise RuntimeError(f"PyTorch {torch.__version__} is a CPU-only build. Install a CUDA build from "
+                               "https://pytorch.org/get-started/locally/.")
+        raise RuntimeError(f"PyTorch {torch.__version__} (CUDA {torch.version.cuda}) can't see a CUDA GPU. "
+                           "Check that nvidia-smi works and the driver supports this CUDA version.")
     tts = TTS(config.get("model", "tts_models/multilingual/multi-dataset/xtts_v2")).to(device)
     voice = {"language": config.get("language", "en")}
     if config.get("speaker_wav"):
