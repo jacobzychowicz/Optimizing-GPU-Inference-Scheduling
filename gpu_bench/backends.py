@@ -65,16 +65,13 @@ def open_backend(model, model_path):
 
 
 def _python_executable():
-    """The Python running gpu-bench, or a Python on PATH when running from the packaged .exe."""
-    if not getattr(sys, "frozen", False):
-        return sys.executable
-    import shutil
+    """The Python running gpu-bench, or a Python on PATH when running from the packaged app."""
+    from gpu_bench.gpus import find_python
 
-    for name in ("python", "python3", "py"):
-        found = shutil.which(name)
-        if found and "WindowsApps" not in found:
-            return found
-    raise ValueError("this worker needs Python, and none was found on PATH. Install Python 3 or use a full path.")
+    python = find_python()
+    if not python:
+        raise ValueError("this worker needs Python, and none was found on PATH. Install Python 3 or use a full path.")
+    return python
 
 
 class SleepBackend:
@@ -117,7 +114,15 @@ class PythonBackend:
         try:
             self.state = loader(dict(backend.get("config") or {})) if callable(loader) else None
         except Exception as exc:
-            raise RuntimeError(f"{path.name} load() failed: {exc}") from exc
+            message = f"{path.name} load() failed: {exc}"
+            if isinstance(exc, ModuleNotFoundError) and exc.name:
+                import platform
+
+                message += (f"\nInstall {exc.name} for the Python that runs this model "
+                            f"({sys.executable} on {platform.node()}).")
+                if exc.name == "torch":
+                    message += " Pick a CUDA build at https://pytorch.org/get-started/locally/"
+            raise RuntimeError(message) from exc
 
     def warmup(self):
         warm = getattr(self.module, "warmup", None)
@@ -148,7 +153,9 @@ class WorkerBackend:
             raise ValueError(f"{model.get('name', 'model')}: a worker backend needs a command")
         command = list(command)
         if command[0] in ("python", "python3"):
-            command[0] = _python_executable()
+            from gpu_bench.gpus import split_python
+
+            command = split_python(_python_executable()) + command[1:]
         cwd = Path(backend["cwd"]).expanduser() if backend.get("cwd") else base
         if not cwd.is_absolute():
             cwd = (base / cwd).resolve()

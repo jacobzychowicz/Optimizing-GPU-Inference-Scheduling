@@ -14,8 +14,8 @@ command line with arguments (`... hosts test gpu-box`, `... token-mix --live`).
 defaults/ and the gpu_bench sources are bundled; the sources are what gets sent to
 SSH hosts, so either build can run on a Linux GPU server that has Python 3.8+.
 Key logins use the system `ssh` command; password logins use the bundled paramiko.
-PyTorch is not bundled, so synthetic-gpu and xtts run live only on SSH hosts or from
-a Python install.
+PyTorch is not bundled: live runs of synthetic-gpu and xtts go through a Python that has
+it (on PATH or GPU_BENCH_PYTHON locally, or the SSH host's Python).
 """
 
 import os

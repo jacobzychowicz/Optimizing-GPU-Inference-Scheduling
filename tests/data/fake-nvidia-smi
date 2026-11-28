@@ -1,0 +1,17 @@
+#!/usr/bin/env python3
+# Test stand-in for nvidia-smi: one fake "NVIDIA TEST GPU", answers --query-gpu (optionally --loop-ms).
+import sys, time, random, datetime
+args = sys.argv[1:]
+q = next((a.split("=",1)[1] for a in args if a.startswith("--query-gpu=")), None)
+loop = next((int(a.split("=",1)[1]) for a in args if a.startswith("--loop-ms=")), None)
+if q is None:
+    print("NVIDIA-SMI fake"); sys.exit(0)
+def row():
+    vals = {"index":"0","name":"NVIDIA TEST GPU","memory.total":"24576","memory.used":str(random.randint(1000,3000)),
+            "utilization.gpu":str(random.randint(40,99)),"driver_version":"555.42",
+            "timestamp":datetime.datetime.now().strftime("%Y/%m/%d %H:%M:%S.%f")[:-3]}
+    return ", ".join(vals[f] for f in q.split(","))
+while True:
+    print(row(), flush=True)
+    if loop is None: break
+    time.sleep(loop/1000)

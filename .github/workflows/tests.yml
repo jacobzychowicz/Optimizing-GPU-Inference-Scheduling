@@ -37,3 +37,45 @@ jobs:
         run: |
           python -m gpu_bench list
           python -m gpu_bench narration-small fifo fair_share retake_first
+
+  # The live paths a GPU user takes, minus the GPU: a fake nvidia-smi, real worker and
+  # Python backends, and SSH to this machine with a key and with a password.
+  live-paths:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Fake GPU, SSH server, test user
+        run: |
+          sudo install -m 755 tests/data/fake-nvidia-smi /usr/local/bin/nvidia-smi
+          sudo apt-get install -y -q openssh-server
+          sudo useradd -m -s /bin/bash gpuuser
+          echo 'gpuuser:testpass123' | sudo chpasswd
+          printf 'Port 2222\nPasswordAuthentication yes\nKbdInteractiveAuthentication yes\n' | sudo tee /etc/ssh/sshd_config.d/test.conf
+          sudo systemctl restart ssh || sudo service ssh restart
+          ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519 -q
+          sudo install -d -o gpuuser -m 700 /home/gpuuser/.ssh
+          sudo install -o gpuuser -m 600 ~/.ssh/id_ed25519.pub /home/gpuuser/.ssh/authorized_keys
+          ssh-keyscan -p 2222 127.0.0.1 >> ~/.ssh/known_hosts
+          python -m pip install paramiko keyring
+      - name: GPU detection
+        run: python -m gpu_bench gpus | tee out.txt && grep -q "NVIDIA TEST GPU" out.txt
+      - name: Live on this machine (worker and Python backends)
+        run: |
+          python -m gpu_bench token-mix fifo shortest_predicted --model example-worker --live | tee out.txt
+          grep -q "gpu_%" out.txt
+          python -m gpu_bench token-mix fifo --model tests/data/sleep-python.json --live --repeat 2
+      - name: Over SSH with a key
+        run: |
+          python -m gpu_bench hosts add box gpuuser@127.0.0.1:2222
+          python -m gpu_bench hosts test box | tee out.txt && grep -q "NVIDIA TEST GPU" out.txt
+          python -m gpu_bench token-mix fifo shortest_predicted --model tests/data/sleep-python.json --live --host box --save
+          python -m gpu_bench history list
+      - name: Over SSH with a password
+        env:
+          GPU_BENCH_SSH_PASSWORD: testpass123
+        run: |
+          python -m gpu_bench hosts add pw gpuuser@127.0.0.1:2222 --password
+          python -m gpu_bench mixed-lengths fifo --live --host pw
