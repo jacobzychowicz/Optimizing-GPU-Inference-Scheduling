@@ -53,12 +53,14 @@ jobs:
           sudo apt-get install -y -q openssh-server
           sudo useradd -m -s /bin/bash gpuuser
           echo 'gpuuser:testpass123' | sudo chpasswd
-          printf 'Port 2222\nPasswordAuthentication yes\nKbdInteractiveAuthentication yes\n' | sudo tee /etc/ssh/sshd_config.d/test.conf
-          sudo systemctl restart ssh || sudo service ssh restart
+          # a separate sshd on port 2222 (the system one is socket-activated and ignores Port)
+          sudo mkdir -p /run/sshd
+          sudo /usr/sbin/sshd -p 2222 -o PasswordAuthentication=yes -o KbdInteractiveAuthentication=yes
           ssh-keygen -t ed25519 -N "" -f ~/.ssh/id_ed25519 -q
           sudo install -d -o gpuuser -m 700 /home/gpuuser/.ssh
           sudo install -o gpuuser -m 600 ~/.ssh/id_ed25519.pub /home/gpuuser/.ssh/authorized_keys
-          ssh-keyscan -p 2222 127.0.0.1 >> ~/.ssh/known_hosts
+          for i in 1 2 3 4 5; do ssh-keyscan -p 2222 127.0.0.1 >> ~/.ssh/known_hosts && break; sleep 2; done
+          ssh -o BatchMode=yes -p 2222 gpuuser@127.0.0.1 true
           python -m pip install paramiko keyring
       - name: GPU detection
         run: python -m gpu_bench gpus | tee out.txt && grep -q "NVIDIA TEST GPU" out.txt
