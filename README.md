@@ -48,7 +48,7 @@ The command line works with no packages at all. Add only what you use:
 | PySide6 | the desktop window | `pip install -r requirements-gui.txt` (installs all three) |
 | paramiko, keyring | SSH hosts that log in with a password | |
 | PyTorch | live runs of `synthetic-gpu` or `xtts` on that machine | [pytorch.org](https://pytorch.org/get-started/locally/) (choose a CUDA build) |
-| coqui-tts | the `xtts` voice-cloning model, on the GPU machine | `pip install coqui-tts`, then accept the [model license](https://coqui.ai/cpml) by setting `"agree_to_cpml": true` in `defaults/models/xtts.json` |
+| coqui-tts | the `xtts` voice-cloning model, on the GPU machine | `pip install coqui-tts`. The [model license](https://coqui.ai/cpml) (non-commercial) is shown the first time you run it in the window; on the command line add `--accept-cpml` once |
 
 ### 3. Check it works
 
@@ -80,7 +80,7 @@ If `gpus` says:
 
 ```
 python -m gpu_bench generate narration-busy --users 4 --segments 100 300 --retakes 20 --model xtts
-python -m gpu_bench narration-busy fifo shortest_predicted fair_share retake_first --model xtts --live --repeat 3 --save
+python -m gpu_bench narration-busy fifo shortest_predicted fair_share retake_first --model xtts --live --repeat 3 --save --accept-cpml
 python -m gpu_bench calibrate 1 --save     # fit the simulator to the GPU; prints simulated-vs-live error
 ```
 
@@ -184,6 +184,8 @@ Paths are relative to the model file. For SSH runs, relative backend files are c
 ## What a run reports
 
 Per scheduler: mean and p95 latency (arrival to finish), mean wait, and jobs/s, overall and per request `kind`. Live runs add GPU busy % and peak memory (NVIDIA), plus the spread across repeats.
+
+Only models with a real backend (`synthetic-gpu`, `xtts`, or your own) put load on the GPU. A live run of a formula-only model like `example-tts` just waits out each request's predicted time; the app marks those runs "no GPU work". That's useful for checking a host, not for measuring it.
 
 Typical trade-offs: shortest-job wins on average latency but makes long requests wait; strict priority can starve low-priority work; aging balances the two.
 

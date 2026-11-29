@@ -28,7 +28,8 @@ def load(config):
     if os.environ.get("COQUI_TOS_AGREED") != "1":
         raise RuntimeError(
             "XTTS-v2 needs you to accept the Coqui Public Model License (https://coqui.ai/cpml). "
-            'Set "agree_to_cpml": true in the model config, or COQUI_TOS_AGREED=1 on the GPU machine.'
+            "In the app, press Run and accept it when asked. On the command line, add --accept-cpml. "
+            '(Or set "agree_to_cpml": true in the model config, or COQUI_TOS_AGREED=1 on the GPU machine.)'
         )
     import torch
     from TTS.api import TTS

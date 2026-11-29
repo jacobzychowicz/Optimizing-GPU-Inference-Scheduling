@@ -441,6 +441,49 @@ class MismatchTests(TempHome):
         runner.execute(WORKLOADS / "token-mix.json", MODELS / "example-llm.json", FIFO)
 
 
+class HonestLiveRunTests(TempHome):
+    def test_formula_model_live_is_flagged_as_no_gpu_work(self):
+        workload, model = self.tiny()
+        logs = []
+        result = runner.execute(workload, model, FIFO, "live", 1, lambda e: logs.append(e.get("message", "")))
+        self.assertTrue(result.get("no_gpu_work"))
+        self.assertTrue(any("GPU does no work" in line for line in logs))
+        self.assertIn("GPU does no work", runner.format_result(result))
+
+    def test_worker_template_is_flagged_and_real_backends_are_not(self):
+        from gpu_bench.backends import does_gpu_work
+
+        self.assertFalse(does_gpu_work(json.loads((MODELS / "example-worker.json").read_text())))
+        self.assertTrue(does_gpu_work(json.loads((MODELS / "synthetic-gpu.json").read_text())))
+        self.assertTrue(does_gpu_work(json.loads((MODELS / "xtts.json").read_text())))
+        self.assertFalse(does_gpu_work(json.loads((MODELS / "example-tts.json").read_text())))
+
+
+class LicenseTests(TempHome):
+    def test_accepting_cpml_turns_on_the_flag_locally_and_in_the_ssh_bundle(self):
+        xtts = MODELS / "xtts.json"
+        model = json.loads(xtts.read_text())
+        self.assertEqual(store.licenses_needed(model), ["agree_to_cpml"])
+        self.assertFalse(store.with_accepted_licenses(model)["backend"]["config"]["agree_to_cpml"])
+        store.accept_license("agree_to_cpml")
+        self.assertEqual(store.licenses_needed(model), [])
+        self.assertTrue(store.with_accepted_licenses(model)["backend"]["config"]["agree_to_cpml"])
+        self.assertFalse(model["backend"]["config"]["agree_to_cpml"], "the original must not change")
+        bundle, _args = remote.build_bundle(WORKLOADS / "narration-small.json", xtts, FIFO)
+        with tarfile.open(fileobj=io.BytesIO(bundle), mode="r:gz") as tar:
+            sent = json.load(tar.extractfile("job/model.json"))
+        self.assertTrue(sent["backend"]["config"]["agree_to_cpml"])
+
+    def test_command_line_flag_remembers_acceptance(self):
+        from contextlib import redirect_stdout
+
+        from gpu_bench.cli import main
+
+        with redirect_stdout(io.StringIO()):
+            main(["narration-small", "fifo", "--model", "example-tts", "--accept-cpml"])
+        self.assertIn("agree_to_cpml", store.load_settings()["accepted_licenses"])
+
+
 class ChartTests(unittest.TestCase):
     def test_axis_reaches_the_largest_value(self):
         try:

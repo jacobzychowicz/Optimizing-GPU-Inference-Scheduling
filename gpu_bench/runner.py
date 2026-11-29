@@ -44,7 +44,9 @@ def execute(workload_path, model_path, schedulers, mode="simulate", repeats=1, e
         repeats = 1  # a simulation gives the same answer every time
 
     workload = load_json(workload_path)
-    model = load_json(model_path)
+    from gpu_bench.store import with_accepted_licenses
+
+    model = with_accepted_licenses(load_json(model_path))
     jobs = check_jobs(workload, workload.get("name") or workload_path)
     workload.setdefault("name", str(workload_path))
     model.setdefault("name", str(model_path))
@@ -68,6 +70,11 @@ def execute(workload_path, model_path, schedulers, mode="simulate", repeats=1, e
         "gpus": [],
         "results": [],
     }
+    from gpu_bench.backends import does_gpu_work, no_gpu_work_warning
+
+    if mode == "live" and not does_gpu_work(model):
+        result["no_gpu_work"] = True
+        emit({"event": "log", "message": "warning: " + no_gpu_work_warning(model)})
     if mismatch:  # a real backend runs the requests, but its timing estimate won't fit them
         emit({"event": "log", "message": "warning: " + mismatch})
     emit(
@@ -285,6 +292,10 @@ def format_result(result):
                 f"{stats['mean_wait_ms']:10.1f}"
             )
     lines.append("")
+    if result.get("no_gpu_work"):
+        from gpu_bench.backends import no_gpu_work_warning
+
+        lines.append("note: " + no_gpu_work_warning(model))
     lines.append("mean_ms and p95_ms are latency from arrival to finish. wait_ms is time spent waiting.")
     if len(rows) > 1:
         for key, label in (("mean_latency_ms", "mean latency"), ("p95_latency_ms", "p95 latency")):

@@ -56,7 +56,7 @@ These are simulated with the `example-tts` formula (40 ms + 3 ms per character),
 python -m gpu_bench hosts test gpu-box
 python -m gpu_bench generate narration-busy --users 4 --segments 100 300 --retakes 20 --model xtts
 python -m gpu_bench narration-busy fifo shortest_predicted fair_share retake_first \
-    --model xtts --live --repeat 3 --host gpu-box --save
+    --model xtts --live --repeat 3 --host gpu-box --save --accept-cpml
 python -m gpu_bench calibrate 1 --save          # how well the simulator matches this GPU
 python -m gpu_bench history export 1 docs/live.json
 python docs/make_images.py docs/live.json       # charts from the live run

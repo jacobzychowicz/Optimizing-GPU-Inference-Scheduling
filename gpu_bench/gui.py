@@ -956,8 +956,12 @@ if Qt is not None:
                 return
             from gpu_bench.backends import describe
 
+            from gpu_bench.backends import does_gpu_work
+
             data = self._models[row].get("data") or {}
             self.model_hint.setText(f"Live runs use: {describe(data)}")
+            warn = self._mode() == "live" and not does_gpu_work(data)
+            self.model_hint.setStyleSheet("color: #e8a33d; font-weight: bold" if warn else "color: gray")
 
         def _check_all(self, state):
             for index in range(self.schedulers.count()):
@@ -1128,8 +1132,33 @@ if Qt is not None:
         def _mode(self):
             return "live" if self.live_mode.isChecked() else "simulate"
 
+        def _accept_licenses(self, model):
+            """Ask once for each license the model needs. True when the run can go ahead."""
+            from gpu_bench.store import LICENSES, accept_license, licenses_needed
+
+            for key in licenses_needed(model.get("data") or {}):
+                info = LICENSES[key]
+                box = QMessageBox(self)
+                box.setWindowTitle("Model license")
+                box.setTextFormat(Qt.TextFormat.RichText)
+                box.setText(
+                    f"<b>{model['name']}</b> is released under the {info['name']}.<br><br>{info['summary']}<br><br>"
+                    f'Read it at <a href="{info["url"]}">{info["url"]}</a>.<br><br>Do you accept it?'
+                )
+                box.setStandardButtons(QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No)
+                box.setDefaultButton(QMessageBox.StandardButton.No)
+                if box.exec() != QMessageBox.StandardButton.Yes:
+                    return False
+                accept_license(key)
+                # keep the window's copy of the settings in step, or its next save would drop this
+                self.settings["accepted_licenses"] = sorted(set(self.settings.get("accepted_licenses") or []) | {key})
+                self._log(f"Accepted the {info['name']}. Remembered for future runs.")
+            return True
+
         def _mode_changed(self, *_args):
             self.repeats.setEnabled(self._mode() == "live")
+            if hasattr(self, "model_hint") and hasattr(self, "_models"):
+                self._model_changed(self.models.currentRow())
             self.settings["mode"] = self._mode()
             self._save_settings()
 
@@ -1149,6 +1178,9 @@ if Qt is not None:
                 return
 
             mode = self._mode()
+            if mode == "live" and not self._accept_licenses(model):
+                self.status.setText("Run cancelled: the model's license was not accepted.")
+                return
             repeats = self.repeats.value() if mode == "live" else 1
             host = prepare_host(self, self._current_host())
             if host is False:
@@ -1346,6 +1378,8 @@ if Qt is not None:
                 bits.append(f"average of {result['repeats']} runs")
             if result.get("created"):
                 bits.append(result["created"].replace("T", " "))
+            if result.get("no_gpu_work"):
+                bits.append('<span style="color:#e8a33d"><b>no GPU work: this model only waits</b></span>')
             self.headline.setText(" · ".join(bits))
 
             notes = []
@@ -1524,7 +1558,9 @@ def _model_label(item):
     if "backend" in data and "runtime" not in data:
         return f"{item['name']}   (live only)"
     if "backend" in data:
-        return f"{item['name']}   (real backend)"
+        from gpu_bench.backends import does_gpu_work
+
+        return f"{item['name']}   ({'real backend' if does_gpu_work(data) else 'template, no GPU work'})"
     return item["name"]
 
 

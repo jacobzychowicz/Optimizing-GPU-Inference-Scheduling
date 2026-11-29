@@ -299,7 +299,9 @@ def build_bundle(workload_path=None, model_path=None, schedulers=()):
             add_bytes("job/workload.json", Path(workload_path).read_bytes())
             args += ["-w", "job/workload.json"]
         if model_path is not None:
-            model = load_json(model_path)
+            from gpu_bench.store import with_accepted_licenses
+
+            model = with_accepted_licenses(load_json(model_path))  # the server has no settings of its own
             model = _bundle_backend_files(model, Path(model_path), add_bytes)
             add_bytes("job/model.json", json.dumps(model, indent=2).encode("utf-8"))
             args += ["-m", "job/model.json"]
