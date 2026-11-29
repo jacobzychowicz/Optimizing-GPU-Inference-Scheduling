@@ -2,7 +2,8 @@
 
 Used by defaults/models/xtts.json. On the GPU machine:
 
-    pip install torch torchaudio coqui-tts     (a CUDA build of torch)
+    sudo apt install ffmpeg
+    pip install torch torchaudio "coqui-tts[codec]"     (a CUDA build of torch)
 
 XTTS-v2 is released under the Coqui Public Model License (non-commercial). Read it
 at https://coqui.ai/cpml and set "agree_to_cpml": true in the model's config (or
@@ -29,7 +30,8 @@ def _require(module, package):
     if importlib.util.find_spec(module) is None:
         raise RuntimeError(
             f"XTTS needs {package}, which is not installed for {sys.executable}. "
-            f"Install it with: {sys.executable} -m pip install {package.split()[0]}"
+            f"Install everything it needs with: {sys.executable} -m pip install torch torchaudio \"coqui-tts[codec]\" "
+            "(and FFmpeg for torchcodec: sudo apt install ffmpeg)"
         )
 
 
@@ -45,6 +47,7 @@ def load(config):
     _require("torch", "torch")
     _require("torchaudio", "torchaudio (install it together with torch so the versions match: pip install torch torchaudio)")
     _require("TTS", "coqui-tts")
+    _require("torchcodec", "torchcodec (with FFmpeg: sudo apt install ffmpeg, then pip install \"coqui-tts[codec]\")")
     import torch
     from TTS.api import TTS
 

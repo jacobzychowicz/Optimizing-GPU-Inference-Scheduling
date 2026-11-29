@@ -48,7 +48,7 @@ The command line works with no packages at all. Add only what you use:
 | PySide6 | the desktop window | `pip install -r requirements-gui.txt` (installs all three) |
 | paramiko, keyring | SSH hosts that log in with a password | |
 | PyTorch | live runs of `synthetic-gpu` or `xtts` on that machine | [pytorch.org](https://pytorch.org/get-started/locally/) (choose a CUDA build) |
-| coqui-tts | the `xtts` voice-cloning model, on the GPU machine | `pip install torch torchaudio coqui-tts`. The [model license](https://coqui.ai/cpml) (non-commercial) is shown the first time you run it in the window; on the command line add `--accept-cpml` once |
+| coqui-tts | the `xtts` voice-cloning model, on the GPU machine | `sudo apt install ffmpeg`, then `pip install torch torchaudio "coqui-tts[codec]"`. The [model license](https://coqui.ai/cpml) (non-commercial) is shown the first time you run it in the window; on the command line add `--accept-cpml` once |
 
 ### 3. Check it works
 
