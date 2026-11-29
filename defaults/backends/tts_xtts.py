@@ -2,7 +2,7 @@
 
 Used by defaults/models/xtts.json. On the GPU machine:
 
-    pip install coqui-tts torch     (a CUDA build of torch)
+    pip install torch torchaudio coqui-tts     (a CUDA build of torch)
 
 XTTS-v2 is released under the Coqui Public Model License (non-commercial). Read it
 at https://coqui.ai/cpml and set "agree_to_cpml": true in the model's config (or
@@ -22,6 +22,17 @@ import os
 import time
 
 
+def _require(module, package):
+    import importlib.util
+    import sys
+
+    if importlib.util.find_spec(module) is None:
+        raise RuntimeError(
+            f"XTTS needs {package}, which is not installed for {sys.executable}. "
+            f"Install it with: {sys.executable} -m pip install {package.split()[0]}"
+        )
+
+
 def load(config):
     if config.get("agree_to_cpml"):
         os.environ["COQUI_TOS_AGREED"] = "1"
@@ -31,6 +42,9 @@ def load(config):
             "In the app, press Run and accept it when asked. On the command line, add --accept-cpml. "
             '(Or set "agree_to_cpml": true in the model config, or COQUI_TOS_AGREED=1 on the GPU machine.)'
         )
+    _require("torch", "torch")
+    _require("torchaudio", "torchaudio (install it together with torch so the versions match: pip install torch torchaudio)")
+    _require("TTS", "coqui-tts")
     import torch
     from TTS.api import TTS
 
