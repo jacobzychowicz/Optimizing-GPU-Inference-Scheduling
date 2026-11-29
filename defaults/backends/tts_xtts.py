@@ -3,7 +3,7 @@
 Used by defaults/models/xtts.json. On the GPU machine:
 
     sudo apt install ffmpeg
-    pip install torch torchaudio "coqui-tts[codec]" six     (a CUDA build of torch)
+    pip install torch torchaudio "coqui-tts[codec]" six "transformers>=4.57,<5"     (a CUDA build of torch)
 
 XTTS-v2 is released under the Coqui Public Model License (non-commercial). Read it
 at https://coqui.ai/cpml and set "agree_to_cpml": true in the model's config (or
@@ -30,8 +30,25 @@ def _require(module, package):
     if importlib.util.find_spec(module) is None:
         raise RuntimeError(
             f"XTTS needs {package}, which is not installed for {sys.executable}. "
-            f"Install everything it needs with: {sys.executable} -m pip install torch torchaudio \"coqui-tts[codec]\" six "
+            f"Install everything it needs with: {sys.executable} -m pip install torch torchaudio \"coqui-tts[codec]\" six \"transformers>=4.57,<5\" "
             "(and FFmpeg for torchcodec: sudo apt install ffmpeg)"
+        )
+
+
+def _check_transformers():
+    """coqui-tts asks for transformers>=4.57 with no upper bound, but XTTS breaks on 5.x
+    ('NoneType' object has no attribute 'get_seq_length' during generation)."""
+    import sys
+    from importlib.metadata import PackageNotFoundError, version
+
+    try:
+        installed = version("transformers")
+    except PackageNotFoundError:
+        return
+    if int(installed.split(".")[0]) >= 5:
+        raise RuntimeError(
+            f"XTTS doesn't work with transformers {installed} (5.x changed its generation cache). "
+            f'Install the 4.57 series: {sys.executable} -m pip install "transformers>=4.57,<5"'
         )
 
 
@@ -48,6 +65,7 @@ def load(config):
     _require("torchaudio", "torchaudio (install it together with torch so the versions match: pip install torch torchaudio)")
     _require("TTS", "coqui-tts")
     _require("torchcodec", "torchcodec (with FFmpeg: sudo apt install ffmpeg, then pip install \"coqui-tts[codec]\")")
+    _check_transformers()
     import torch
     from TTS.api import TTS
 
