@@ -33,15 +33,32 @@ from gpu_bench.compare import duration_ms
 from gpu_bench.gpus import quiet_popen_kwargs
 
 
+def does_gpu_work(model):
+    """False for models whose live runs only wait: a timing formula with no backend, or a
+    backend marked "gpu_work": false (the worker template)."""
+    return bool(model.get("backend")) and model.get("gpu_work", True) is not False
+
+
+def no_gpu_work_warning(model):
+    name = model.get("name", "this model")
+    if not model.get("backend"):
+        why = "has no backend, so each request just waits for its timing formula"
+    else:
+        why = "is a template whose backend only sleeps"
+    return (f"{name} {why}. The GPU does no work in this run. For a real GPU load pick synthetic-gpu "
+            "or xtts, or your own model.")
+
+
 def describe(model):
     backend = model.get("backend")
     if not backend:
         return "timing formula (sleeps; no GPU work)"
     kind = backend.get("type")
+    suffix = "" if does_gpu_work(model) else " (template: sleeps; no GPU work)"
     if kind == "python":
-        return f"python module {backend.get('module')}"
+        return f"python module {backend.get('module')}{suffix}"
     if kind == "worker":
-        return "worker process"
+        return f"worker process{suffix}"
     return f"unknown backend {kind}"
 
 

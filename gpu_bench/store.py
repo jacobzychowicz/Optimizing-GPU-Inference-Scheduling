@@ -55,6 +55,50 @@ def save_settings(settings):
     _write(home() / "settings.json", settings)
 
 
+# model licenses -----------------------------------------------------------
+# Some models need their license accepted before they load: a backend config flag such
+# as "agree_to_cpml". Accepting once (in the window, or with --accept-cpml) is saved in
+# settings and applied to every run, including the copy of the model sent to SSH hosts.
+
+LICENSES = {
+    "agree_to_cpml": {
+        "name": "Coqui Public Model License (CPML)",
+        "url": "https://coqui.ai/cpml",
+        "summary": "XTTS-v2 may be used for non-commercial purposes only.",
+    },
+}
+
+
+def licenses_needed(model):
+    """License flags this model's backend needs that haven't been accepted yet."""
+    config = (model.get("backend") or {}).get("config") or {}
+    accepted = set(load_settings().get("accepted_licenses") or [])
+    return [key for key in LICENSES if config.get(key) is False and key not in accepted]
+
+
+def accept_license(key):
+    settings = load_settings()
+    accepted = set(settings.get("accepted_licenses") or [])
+    accepted.add(key)
+    settings["accepted_licenses"] = sorted(accepted)
+    save_settings(settings)
+
+
+def with_accepted_licenses(model):
+    """A copy of model with the flags of accepted licenses turned on."""
+    config = (model.get("backend") or {}).get("config")
+    if not isinstance(config, dict):
+        return model
+    accepted = set(load_settings().get("accepted_licenses") or [])
+    turn_on = [key for key in LICENSES if key in config and key in accepted and config[key] is not True]
+    if not turn_on:
+        return model
+    model = json.loads(json.dumps(model))
+    for key in turn_on:
+        model["backend"]["config"][key] = True
+    return model
+
+
 # hosts --------------------------------------------------------------------
 
 

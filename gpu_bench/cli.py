@@ -188,8 +188,14 @@ def cmd_run(argv):
     parser.add_argument("--save", action="store_true", help="keep the result in the run history")
     parser.add_argument("--out", metavar="FILE", help="also write the result to FILE (.json, or .csv for a summary)")
     parser.add_argument("--json", action="store_true", help="print the full result as JSON instead of a table")
+    parser.add_argument("--accept-cpml", action="store_true",
+                        help="accept the Coqui Public Model License (non-commercial) for the xtts model; remembered")
     parser.add_argument("--events", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.accept_cpml:
+        from gpu_bench.store import accept_license
+
+        accept_license("agree_to_cpml")
     if args.repeat < 1:
         raise ValueError("--repeat must be 1 or more")
 
