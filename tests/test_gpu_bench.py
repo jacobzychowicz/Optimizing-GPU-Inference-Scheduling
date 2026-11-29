@@ -426,6 +426,21 @@ class FrozenAppTests(TempHome):
                 run_anywhere(None, workload, model, FIFO, "live", 1)
 
 
+class MismatchTests(TempHome):
+    def test_text_workload_on_a_token_model_explains_itself(self):
+        with self.assertRaises(ValueError) as caught:
+            runner.execute(WORKLOADS / "narration-small.json", MODELS / "example-worker.json", FIFO)
+        message = str(caught.exception)
+        self.assertIn("input.max_tokens", message)
+        self.assertIn("input.text", message)
+        self.assertIn("example-tts", message)
+        self.assertNotIn("example-llm", message)
+
+    def test_matching_pairs_run(self):
+        runner.execute(WORKLOADS / "narration-small.json", MODELS / "example-tts.json", FIFO)
+        runner.execute(WORKLOADS / "token-mix.json", MODELS / "example-llm.json", FIFO)
+
+
 class ChartTests(unittest.TestCase):
     def test_axis_reaches_the_largest_value(self):
         try:

@@ -190,6 +190,53 @@ def check_jobs(workload, label):
     return jobs
 
 
+def model_mismatch(model, jobs, workload_name):
+    """A plain explanation when the model's runtime formula can't size these jobs, else None.
+
+    The formula reads one input field: text (speech models) or a token count (language
+    models). A workload of the other kind can't be timed with it.
+    """
+    runtime = model.get("runtime") or {}
+    if "per_character_ms" in runtime:
+        field, reads = runtime.get("text_field", "text"), "text"
+    elif "per_token_ms" in runtime:
+        field, reads = runtime.get("token_field", "max_tokens"), "a token count"
+    else:
+        return None
+    lacking = _lacking(model, jobs)
+    if not lacking:
+        return None
+    has = sorted({key for job in lacking for key in (job.get("input") or {})})
+    name = model.get("name", "this model")
+    message = (
+        f"{name} sizes each request by input.{field} ({reads}), but {len(lacking)} of {len(jobs)} requests "
+        f"in {workload_name} don't have it"
+        + (f" (they have {', '.join('input.' + key for key in has)})." if has else ".")
+    )
+    fits = []
+    for path in sorted(MODELS.glob("*.json")):
+        try:
+            other = load_json(path)
+        except (OSError, ValueError):
+            continue
+        if other.get("name") != name and other.get("runtime") and not _lacking(other, lacking[:1]):
+            fits.append(other.get("name", path.stem))
+    if fits:
+        message += f" Models that fit: {', '.join(fits)}."
+    return message
+
+
+def _lacking(model, jobs):
+    runtime = model.get("runtime") or {}
+    if "per_character_ms" in runtime:
+        field = runtime.get("text_field", "text")
+    elif "per_token_ms" in runtime:
+        field = runtime.get("token_field", "max_tokens")
+    else:
+        return []
+    return [job for job in jobs if field not in (job.get("input") or {})]
+
+
 def comparison(workload_path, model_path, schedulers):
     """Run one workload and return the workload, model, and per-scheduler results.
 

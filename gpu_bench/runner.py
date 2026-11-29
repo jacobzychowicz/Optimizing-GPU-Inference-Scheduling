@@ -19,7 +19,7 @@ import socket
 import threading
 import time
 
-from gpu_bench.compare import check_jobs, job_tags, load_json, load_select, run_schedule, summarize
+from gpu_bench.compare import check_jobs, job_tags, load_json, load_select, model_mismatch, run_schedule, summarize
 
 
 MODES = ("simulate", "live")
@@ -48,6 +48,9 @@ def execute(workload_path, model_path, schedulers, mode="simulate", repeats=1, e
     jobs = check_jobs(workload, workload.get("name") or workload_path)
     workload.setdefault("name", str(workload_path))
     model.setdefault("name", str(model_path))
+    mismatch = model_mismatch(model, jobs, workload["name"])
+    if mismatch and (mode == "simulate" or not model.get("backend")):
+        raise ValueError(mismatch)  # the formula is what times the run, so it can't go ahead
     loaded = [(name, load_select(path)) for name, path in schedulers]
     if not loaded:
         raise ValueError("pick at least one scheduler")
@@ -65,6 +68,8 @@ def execute(workload_path, model_path, schedulers, mode="simulate", repeats=1, e
         "gpus": [],
         "results": [],
     }
+    if mismatch:  # a real backend runs the requests, but its timing estimate won't fit them
+        emit({"event": "log", "message": "warning: " + mismatch})
     emit(
         {
             "event": "start",
