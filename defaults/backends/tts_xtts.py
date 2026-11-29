@@ -3,7 +3,7 @@
 Used by defaults/models/xtts.json. On the GPU machine:
 
     sudo apt install ffmpeg
-    pip install torch torchaudio "coqui-tts[codec]"     (a CUDA build of torch)
+    pip install torch torchaudio "coqui-tts[codec]" six     (a CUDA build of torch)
 
 XTTS-v2 is released under the Coqui Public Model License (non-commercial). Read it
 at https://coqui.ai/cpml and set "agree_to_cpml": true in the model's config (or
@@ -30,7 +30,7 @@ def _require(module, package):
     if importlib.util.find_spec(module) is None:
         raise RuntimeError(
             f"XTTS needs {package}, which is not installed for {sys.executable}. "
-            f"Install everything it needs with: {sys.executable} -m pip install torch torchaudio \"coqui-tts[codec]\" "
+            f"Install everything it needs with: {sys.executable} -m pip install torch torchaudio \"coqui-tts[codec]\" six "
             "(and FFmpeg for torchcodec: sudo apt install ffmpeg)"
         )
 
