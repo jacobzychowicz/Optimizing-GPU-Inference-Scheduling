@@ -1,4 +1,6 @@
-# Results: one-line retakes vs 40-minute scripts
+# Results: one-line retakes vs. long scripts
+
+The headline numbers come from a real GPU; see [Live on an RTX 3080](#live-on-an-rtx-3080). The simulated sections show how the same comparison looks before any hardware is involved.
 
 ## The problem
 
@@ -50,30 +52,41 @@ python -m gpu_bench narration-busy fifo shortest_predicted fair_share retake_fir
 
 These are simulated with the `example-tts` formula (40 ms + 3 ms per character), not measured on a GPU.
 
-## Live on a GPU (fill in after the server run)
+## Live on an RTX 3080
+
+The same `narration-small` workload, run for real: Coqui XTTS-v2 generating every sentence on an NVIDIA GeForce RTX 3080 (10 GB, driver 595.99) in an Ubuntu server, driven from a Windows 11 laptop over SSH. Each scheduler ran the workload 3 times, and the numbers are the averages.
 
 ```
-python -m gpu_bench hosts test gpu-box
-python -m gpu_bench generate narration-busy --users 4 --segments 100 300 --retakes 20 --model xtts
-python -m gpu_bench narration-busy fifo shortest_predicted fair_share retake_first \
+python -m gpu_bench hosts add gpu-box you@your-server --python '~/gpu-bench-env/bin/python'
+python -m gpu_bench narration-small fifo shortest_predicted fair_share retake_first priority aging \
     --model xtts --live --repeat 3 --host gpu-box --save --accept-cpml
-python -m gpu_bench calibrate 1 --save          # how well the simulator matches this GPU
-python -m gpu_bench history export 1 docs/live.json
-python docs/make_images.py docs/live.json       # charts from the live run
 ```
 
-| | |
-| --- | --- |
-| GPU | _e.g. NVIDIA A100 40GB_ |
-| Model | Coqui XTTS-v2, voice cloning |
-| Workload | _N_ users, _N_ script sentences, _N_ retakes |
-| Repeats | 3 |
+| scheduler | retake mean | retake p95 | script sentence mean | all requests | req/s | GPU busy | peak GPU memory |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fifo | 158.0 s | 183.7 s | 89.3 s | 96.4 s | 0.385 | 42% | 4.2 GB |
+| **fair_share** | **6.2 s** | **9.5 s** | 106.2 s | 96.0 s | 0.397 | 43% | 3.8 GB |
+| **retake_first** | **6.0 s** | **9.3 s** | 107.3 s | 96.9 s | 0.389 | 42% | 4.5 GB |
+| priority | 6.1 s | 10.0 s | 108.6 s | 98.1 s | 0.387 | 42% | 4.5 GB |
+| shortest_predicted | 79.2 s | 178.5 s | 76.7 s | 77.0 s | 0.386 | 42% | 4.5 GB |
+| aging | 153.7 s | 178.4 s | 87.4 s | 94.2 s | 0.395 | 43% | 3.8 GB |
 
-| scheduler | retake mean | retake p95 | script segment mean | GPU busy |
-| --- | ---: | ---: | ---: | ---: |
-| fifo | | | | |
-| shortest_predicted | | | | |
-| fair_share | | | | |
-| retake_first | | | | |
+![Latency by scheduler on the RTX 3080](images/live-charts.png)
+![The run in the desktop app, with a timeline of every request (red = retakes)](images/live-results.png)
 
-Calibration: _base_ ms + _slope_ ms per character, R² _x_. The calibrated simulator predicted the live mean latency within _x_%.
+What the numbers say:
+
+- **Retakes: 158 s with FIFO, 6.2 s with fair share (25×).** Under fair share a retake waits for the sentence already on the GPU, plus any retakes that arrived at the same moment, then takes about 2.6 s to generate. Earliest-deadline-first (`retake_first`) and strict priority land in the same place.
+- **The cost is 19% on script sentences** (89.3 s to 106.2 s on average). Throughput doesn't change (0.385 to 0.397 requests per second) because the GPU does the same work in a different order.
+- **The overall average hides all of this.** FIFO and fair share average 96.4 s and 96.0 s over all requests. A dashboard showing mean latency would call them equal.
+- **`shortest_predicted` wins the overall average** (77.0 s) but gives retakes no special treatment, so they still wait 79 s on average and up to 179 s.
+- **`aging` behaves like FIFO here.** It adds one priority point per second of waiting, and with sentences taking a few seconds each, script sentences that have been queued since the start outrank a new retake within a few seconds. A slower aging rate would fix it.
+- **The runs are repeatable.** The mean latency varied by 0.4 to 1.9 s across the 3 repeats, under 2%.
+- **The GPU is only about 42% busy.** XTTS generates audio step by step for one request at a time, so the GPU often waits on Python and small kernel launches. Batching requests is the obvious next step.
+
+**Simulation vs. reality.** The simulator predicted 21× for this workload; the GPU measured 25×. Both point the same way, but the absolute times differ a lot, because `narration-small` was generated for the fast `example-tts` formula (about 30 s of total work). On real XTTS the same 78 requests take about 200 s, so the retakes, which arrive in the first 25 s, land behind almost the entire backlog. To get arrival times that match the real model, calibrate from the live run (**Calibrate model...** in the app, or `python -m gpu_bench calibrate N --save`) and generate a new workload with that model:
+
+```
+python -m gpu_bench calibrate 1 --save
+python -m gpu_bench generate narration-xtts --users 4 --segments 100 300 --retakes 20 --model xtts-calibrated
+```
