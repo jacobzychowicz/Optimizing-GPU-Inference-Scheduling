@@ -4,7 +4,7 @@ The headline numbers come from a real GPU; see [Live on an RTX 3080](#live-on-an
 
 ## The problem
 
-A voice-cloning narration app (RecapVox) splits each script into one TTS request per sentence. When a creator pastes a long script, hundreds of requests reach the GPU at once. When another creator retakes a single line, they sit waiting for one short request. With first come, first served, that retake waits behind every sentence of every script ahead of it.
+A voice-cloning narration app splits each script into one TTS request per sentence. When a creator pastes a long script, hundreds of requests reach the GPU at once. When another creator retakes a single line, they sit waiting for one short request. With first come, first served, that retake waits behind every sentence of every script ahead of it.
 
 ## Simulation (no GPU)
 

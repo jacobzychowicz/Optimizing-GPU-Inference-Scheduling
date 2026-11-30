@@ -5,7 +5,9 @@
 
 When several people share one GPU, the order requests run in decides who waits. This tool replays realistic inference traffic through different scheduling policies and measures the result, either in a fast simulation or live on a real GPU, locally or on a server over SSH.
 
-I built it while working on RecapVox, a voice-cloning narration app. A pasted script becomes one text-to-speech request per sentence, so a long script drops dozens or hundreds of requests on the GPU at once. With first-come-first-served, someone else re-recording a single line waits behind all of them.
+I've been interested in scheduling for a while: when many requests compete for one resource, the order they run in quietly decides who has a good experience and who doesn't. I ran into a concrete case of it while building a voice-cloning narration app. Each script is split into one text-to-speech request per sentence, so a single long script can put hundreds of requests on the GPU at once. When another user re-records one line, that request waits behind all of them under first-come-first-served.
+
+I wanted to optimize that, and to do it with measurements rather than guesses: which policy actually fixes the wait, what it costs everyone else, and whether a simulation can predict the answer before touching real hardware. This tool is how I found out.
 
 ## Results on an RTX 3080
 
