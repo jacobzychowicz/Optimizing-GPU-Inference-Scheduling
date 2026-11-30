@@ -3,145 +3,222 @@
 [![tests](https://github.com/jacobzychowicz/Optimizing-GPU-Inference-Scheduling/actions/workflows/tests.yml/badge.svg)](https://github.com/jacobzychowicz/Optimizing-GPU-Inference-Scheduling/actions/workflows/tests.yml)
 [![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Which request should the GPU run next?** This tool replays realistic inference traffic through different scheduling policies, simulated or live on a real GPU (local or over SSH), and shows who waited.
+When several people share one GPU, the order requests run in decides who waits. This tool replays realistic inference traffic through different scheduling policies and measures the result, either in a fast simulation or live on a real GPU, locally or on a server over SSH.
 
-It started with a voice-cloning narration app, [RecapVox](docs/results.md). A long script becomes hundreds of TTS requests at once, and with first-come-first-served, another user's one-line retake waits behind all of them:
+I built it while working on RecapVox, a voice-cloning narration app. A pasted script becomes one text-to-speech request per sentence, so a long script drops dozens or hundreds of requests on the GPU at once. With first-come-first-served, someone else re-recording a single line waits behind all of them.
 
-![Timeline: red bars are one-line retakes. FIFO leaves them at the back; fair share slots them in.](docs/images/timeline.png)
+## Results on an RTX 3080
 
-| scheduler | retake wait (mean) | script segments (mean) | throughput |
-| --- | ---: | ---: | ---: |
-| fifo | 13.8 s | 10.7 s | same |
-| **fair_share** | **0.65 s (21× faster)** | 12.3 s | same |
+Real voice cloning (Coqui XTTS-v2) on an RTX 3080, driven from a Windows laptop over SSH. Two users submit scripts (70 sentences in total) while a third makes 8 one-line retakes. Each scheduler ran the workload 3 times; the numbers are averages.
 
-<sub>Simulated `narration-small` workload (78 requests). At a larger size (`narration-busy`, 409 requests) the gap grows to 102.6 s → 0.83 s, **123×**. Throughput is the same by construction: the GPU does the same work in a different order. See [docs/results.md](docs/results.md) for the full comparison.</sub>
+![Latency by scheduler and request kind, measured on the RTX 3080](docs/images/live-charts.png)
 
-![The desktop app comparing six schedulers on narration-small](docs/images/app.png)
+| scheduler | retake latency | script sentence latency | all requests | throughput |
+| --- | ---: | ---: | ---: | ---: |
+| fifo | 158.0 s | 89.3 s | 96.4 s | 0.39 req/s |
+| **fair_share** | **6.2 s** | 106.2 s | 96.0 s | 0.40 req/s |
+| **retake_first** | **6.0 s** | 107.3 s | 96.9 s | 0.39 req/s |
+| priority | 6.1 s | 108.6 s | 98.1 s | 0.39 req/s |
+| shortest_predicted | 79.2 s | 76.7 s | 77.0 s | 0.39 req/s |
+| aging | 153.7 s | 87.4 s | 94.2 s | 0.40 req/s |
 
-**What it does**
-- **Simulate** in milliseconds from a model's runtime formula, or **calibrate** that formula from a real GPU run so the simulation matches the hardware.
-- **Live on GPU**: replays arrivals in real time on a real backend (voice-cloning XTTS-v2, your own Python model or server process, or a PyTorch load generator) and samples GPU busy % and memory.
-- **Over SSH**: runs on any Linux GPU server with Python 3.8+. Nothing gets installed there. Log in with keys or a saved password.
-- **Generates traffic**: narration bursts and retakes, or steady, bursty, and ramping request streams.
-- **Desktop app** (PySide6, with a Windows .exe and a Linux binary) with charts, a per-request timeline, history, and CSV/JSON/PNG export, plus a full CLI.
+Switching from FIFO to fair share cut the time a retake takes from 158 s to 6.2 s, about 25× faster. Script sentences finished 19% later, and throughput didn't change. The GPU does the same work either way; only the order changes. The average over all requests barely moves (96.4 s vs 96.0 s), which is why looking only at averages would miss the whole effect. The simulator predicted a 21× improvement for the same workload before any GPU was involved.
 
-Scheduling is non-preemptive and request-level: whenever the GPU is free, the scheduler picks which waiting request runs next.
+Shortest-predicted-first has the best overall average, but it treats a retake like any other sentence, so retakes still waited 79 s. Aging, at its default rate, behaves almost like FIFO here because every sentence takes a few seconds. Runs repeated within 2% of each other. The GPU averaged 42% busy: XTTS generates audio one step at a time for one request at a time, which leaves room for batching.
+
+![The desktop app after the live run: per-scheduler table and a timeline of every request. Red bars are retakes.](docs/images/live-results.png)
+
+More detail, the simulated comparison, and how to reproduce each number are in [docs/results.md](docs/results.md).
+
+## What it does
+
+- Simulates a workload in milliseconds from a model's timing formula, and calibrates that formula from a real GPU run so simulations match your hardware.
+- Replays arrivals in real time on a real model: XTTS-v2 voice cloning, a PyTorch load generator, your own Python model, or your own model server in any language. It records GPU utilization and memory while it runs.
+- Runs on any Linux GPU server over SSH with nothing installed there. Each run copies the code over, streams results back, and deletes its files. Key or password login.
+- Generates traffic: narration bursts with retakes, or steady, bursty, and ramping request streams.
+- Comes as a desktop app (Windows and Linux) with charts, a per-request timeline, run history, and CSV/JSON/PNG export, and as a command line with the same features.
+
+Scheduling is non-preemptive and per request: whenever the GPU is free, the scheduler picks which waiting request runs next. A scheduler is one Python function, so trying a new policy takes a few lines.
 
 ## Setup
 
-### 1. Get the app
+You need Python 3.10 or newer on the computer you run the app from (Python 3.8+ works for the command line alone). The real-model tests also need an NVIDIA GPU, on that computer or on a Linux server you can SSH into.
 
-| You want | Do this |
+### 1. Install the app
+
+**Windows (PowerShell)**
+
+```powershell
+git clone https://github.com/jacobzychowicz/Optimizing-GPU-Inference-Scheduling.git
+cd Optimizing-GPU-Inference-Scheduling
+py -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements-gui.txt
+python -m gpu_bench gui
+```
+
+If PowerShell refuses to run `Activate.ps1`, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once and try again.
+
+**Linux or macOS**
+
+```bash
+git clone https://github.com/jacobzychowicz/Optimizing-GPU-Inference-Scheduling.git
+cd Optimizing-GPU-Inference-Scheduling
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-gui.txt
+python -m gpu_bench gui
+```
+
+On Ubuntu the window needs two system libraries: `sudo apt install libxcb-cursor0 libegl1`.
+
+`requirements-gui.txt` installs PySide6 (the window), paramiko (password logins over SSH) and keyring (saving passwords in Windows Credential Manager, macOS Keychain or the Linux keyring). The command line works without any of them.
+
+**Prebuilt apps.** The [Releases](https://github.com/jacobzychowicz/Optimizing-GPU-Inference-Scheduling/releases/latest) page has `GPU-Inference-Scheduler.exe` for Windows and a Linux binary for Ubuntu 20.04+ and similar. They need nothing installed and take the same commands as `python -m gpu_bench`, for example `GPU-Inference-Scheduler.exe hosts test gpu-box`.
+
+### 2. Try a simulation
+
+No GPU needed. Press **Run** in the window with `narration-small` selected, or in a terminal:
+
+```
+python -m gpu_bench narration-small fifo fair_share retake_first
+```
+
+You should see FIFO leave retakes waiting about 14 s and fair share cut that to under a second.
+
+### 3. Prepare the GPU machine
+
+This is the machine with the NVIDIA GPU: a Linux server you'll reach over SSH, or the computer you're on. Make sure the driver works:
+
+```
+nvidia-smi
+```
+
+It should list your GPU. If it doesn't, install the NVIDIA driver first (on Ubuntu: `sudo ubuntu-drivers install`, then reboot).
+
+Then create a Python environment with PyTorch. On Linux, the standard `torch` package from pip already includes CUDA:
+
+```bash
+python3 -m venv ~/gpu-bench-env
+~/gpu-bench-env/bin/pip install torch
+~/gpu-bench-env/bin/python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+```
+
+The last line should print `True` and your GPU's name. On Windows, pick the CUDA build at [pytorch.org](https://pytorch.org/get-started/locally/) instead, because the default Windows package is CPU only.
+
+For the voice-cloning model (`xtts`), also install Coqui TTS and its audio dependencies:
+
+```bash
+sudo apt install ffmpeg
+~/gpu-bench-env/bin/pip install torchaudio "coqui-tts[codec]" six "transformers>=4.57,<5"
+```
+
+Keep the `transformers` pin. XTTS doesn't work with transformers 5.x yet. The model itself (about 2 GB) downloads the first time it runs.
+
+### 4. Connect to the server (skip if the GPU is on this computer)
+
+Check that you can log in with plain SSH first, which also accepts the server's host key:
+
+```
+ssh you@your-server
+```
+
+Then, in the window, open **Run on → Manage hosts...**, add the server, and set **Python** to the environment from step 3, for example `~/gpu-bench-env/bin/python`. **Test connection** should list the GPU and show `torch: ... CUDA`. The same from a terminal:
+
+```
+python -m gpu_bench hosts add gpu-box you@your-server --python '~/gpu-bench-env/bin/python'
+python -m gpu_bench hosts test gpu-box
+```
+
+The quotes keep your own shell from expanding `~`, so it means your home folder on the server.
+
+For a password instead of an SSH key, add `--password` (asked each time) or `--password --save-password` (kept in your system's credential store). A non-standard port goes in the address, as `you@your-server:2222`. On Windows, SSH key logins use the OpenSSH client that ships with Windows 10 and 11 (Settings → Optional features if it's missing).
+
+If the GPU is on the computer you're using, choose **This computer** instead. The app uses the Python it's running in, so install PyTorch into the `.venv` from step 1. The prebuilt apps don't contain PyTorch: they use the Python on your PATH, or the one you name in the `GPU_BENCH_PYTHON` environment variable.
+
+### 5. Run on the GPU
+
+In the window, choose your server under **Run on**, select **Live on GPU**, and set Repeats to 3.
+
+1. Check the GPU does real work: workload `token-mix`, model `synthetic-gpu`, a few schedulers, **Run**. The **gpu busy %** column should be well above zero.
+2. The voice-cloning test: workload `narration-small`, model `xtts`, schedulers `fifo`, `fair_share` and `retake_first`. The first time, the app asks you to accept the [Coqui Public Model License](https://coqui.ai/cpml), which allows non-commercial use only. Each scheduler takes a few minutes on a mid-range GPU.
+
+From a terminal:
+
+```
+python -m gpu_bench token-mix --model synthetic-gpu --live --repeat 3 --host gpu-box
+python -m gpu_bench narration-small fifo fair_share retake_first --model xtts --live --repeat 3 --host gpu-box --save --accept-cpml
+```
+
+Leave out `--host gpu-box` to run on this computer. Models listed as formula-only (`example-tts`, `example-llm`) or marked "template, no GPU work" (`example-worker`) only wait out each request's predicted time in a live run. The app labels those runs, because the GPU does nothing in them.
+
+### If something goes wrong
+
+The connection test and the run log say what's missing. The common cases:
+
+| Message | Fix |
 | --- | --- |
-| Windows app | Download `GPU-Inference-Scheduler.exe` from [Releases](https://github.com/jacobzychowicz/Optimizing-GPU-Inference-Scheduling/releases/latest) and double-click it. Nothing else to install. |
-| Linux app | Download `GPU-Inference-Scheduler-linux-x86_64.tar.gz` from [Releases](https://github.com/jacobzychowicz/Optimizing-GPU-Inference-Scheduling/releases/latest), then `tar xzf GPU-Inference-Scheduler-linux-x86_64.tar.gz` and `./GPU-Inference-Scheduler-linux-x86_64`. Runs on Ubuntu 20.04+ / Debian 11+ and similar. |
-| Everything (any OS) | `git clone https://github.com/jacobzychowicz/Optimizing-GPU-Inference-Scheduling.git` with Python 3.8+ installed. |
-
-Both apps open the desktop window when started with no arguments, and take the same commands as `python -m gpu_bench` when given arguments, for example `GPU-Inference-Scheduler.exe hosts test gpu-box` or `./GPU-Inference-Scheduler-linux-x86_64 token-mix --live`. On a Linux machine with no display, the Linux app opens the terminal menu instead of the window. Both can run on an SSH server (Linux or macOS with Python 3.8+), with key or password login; the Windows app uses the built-in Windows OpenSSH client for key logins. The window on Linux needs the usual Qt desktop libraries (on Ubuntu: `sudo apt install libxcb-cursor0 libegl1`); the command line needs nothing.
-
-### 2. Install what you need (Python install only)
-
-The command line works with no packages at all. Add only what you use:
-
-| Package | Needed for | Install |
-| --- | --- | --- |
-| PySide6 | the desktop window | `pip install -r requirements-gui.txt` (installs all three) |
-| paramiko, keyring | SSH hosts that log in with a password | |
-| PyTorch | live runs of `synthetic-gpu` or `xtts` on that machine | [pytorch.org](https://pytorch.org/get-started/locally/) (choose a CUDA build) |
-| coqui-tts | the `xtts` voice-cloning model, on the GPU machine | `sudo apt install ffmpeg`, then `pip install torch torchaudio "coqui-tts[codec]" six "transformers>=4.57,<5"`. The [model license](https://coqui.ai/cpml) (non-commercial) is shown the first time you run it in the window; on the command line add `--accept-cpml` once |
-
-### 3. Check it works
-
-```
-python -m gpu_bench narration-small fifo fair_share retake_first   # simulation: prints a comparison table
-python -m gpu_bench gpus                           # lists GPUs, driver, and PyTorch/CUDA
-python -m gpu_bench gui                            # opens the window
-```
-
-On Linux/macOS you can also `chmod +x gpu-bench` and use `./gpu-bench` in place of `python -m gpu_bench`.
-
-### 4. Run on a GPU
-
-**This machine** (NVIDIA + CUDA PyTorch, or Apple MPS). Check the setup first, then run:
-
-```
-python -m gpu_bench gpus                                           # should list your GPU and "torch: ... CUDA"
-python -m gpu_bench token-mix --model synthetic-gpu --live --repeat 3
-```
-
-The downloaded apps don't include PyTorch (it's several GB). For `synthetic-gpu` and `xtts` they use the Python on your PATH, so install PyTorch there, or point `GPU_BENCH_PYTHON` at the Python that has it (a venv or conda env: `GPU_BENCH_PYTHON=~/venv/bin/python`). The app's `gpus` command shows which Python it found and whether that Python sees your GPU. Nothing is installed into that Python: each run sends the code over and removes it afterwards, like an SSH run.
-
-If `gpus` says:
-- **no NVIDIA GPU found**: the driver isn't installed or `nvidia-smi` isn't on PATH. GPU busy % and memory won't be recorded, but runs still work.
-- **torch: not installed**: `pip install torch` for that Python, choosing a CUDA build at [pytorch.org](https://pytorch.org/get-started/locally/).
-- **torch: ... CPU only**: PyTorch can't use the GPU. Either it's a CPU-only build (reinstall a CUDA build) or the driver is older than that build's CUDA version. A live run gives the exact reason.
-
-**The narration benchmark** (on the GPU machine, or add `--host NAME`):
-
-```
-python -m gpu_bench generate narration-busy --users 4 --segments 100 300 --retakes 20 --model xtts
-python -m gpu_bench narration-busy fifo shortest_predicted fair_share retake_first --model xtts --live --repeat 3 --save --accept-cpml
-python -m gpu_bench calibrate 1 --save     # fit the simulator to the GPU; prints simulated-vs-live error
-```
-
-**A remote server**: needs SSH access and Python 3.8+ on a Linux/macOS server. Nothing is installed there: each run copies the app over, runs it, streams results back, and cleans up.
-
-```
-# Key login (uses your ssh keys, agent, and ~/.ssh/config). Connect once with `ssh` first to accept the host key.
-python -m gpu_bench hosts add gpu-box alice@10.0.0.5 --python /opt/venv/bin/python
-
-# Password login: asked each time, or --save-password to keep it in Windows Credential Manager / Keychain
-python -m gpu_bench hosts add lab bob@lab.example.edu --password --save-password
-
-python -m gpu_bench hosts test gpu-box                                   # connect and show its GPUs
-python -m gpu_bench token-mix --model synthetic-gpu --live --host gpu-box --save
-```
-
-In the window, the same steps are under **Run on → Manage hosts... → Test connection**.
-
-Notes:
-- Key logins on Windows need the OpenSSH client (Settings → Optional features).
-- A password login shows a new server's key fingerprint once and asks you to trust it. A saved password the server rejects is deleted, and you're asked again.
-- For scripts with no terminal, set `GPU_BENCH_SSH_PASSWORD`.
-- The packaged apps have no PyTorch inside. Live runs of `synthetic-gpu` and `xtts` use a Python with PyTorch: the one on PATH or `GPU_BENCH_PYTHON` on this machine, or the host's Python over SSH. Worker backends also need Python installed.
+| `no NVIDIA GPU found` | The driver isn't installed or `nvidia-smi` isn't on the PATH. Runs still work, but GPU use isn't recorded. |
+| `torch: not installed in ...` | The host's Python setting points at a Python without PyTorch. Set it to the environment from step 3. |
+| `torch: ... CPU only` | Either the PyTorch package is a CPU-only build, or the driver is older than the CUDA version that PyTorch build needs. A live run prints which. |
+| `XTTS needs ...` | Install the named package into the Python shown in the message. The message includes the full command. |
+| `XTTS doesn't work with transformers 5.x` | `pip install "transformers>=4.57,<5"` in that environment. |
+| `Permission denied` / `Host key verification failed` | Log in once with plain `ssh you@your-server`, then try again. |
+| `... sizes each request by input.max_tokens ...` | The workload and model don't match (text vs tokens). The message lists the models that fit. |
 
 ## Using it
 
-**Desktop window**: choose **Run on** (this computer or a host), **Simulate** or **Live on GPU**, then a workload, a model, and schedulers, and press **Run**.
-- **Results** shows a table (with retake and script-segment rows when the workload has kinds), the best scheduler for each metric, and a timeline (hover for details). **Calibrate model...** fits the simulator to a live run.
-- **Charts** shows latency bars and a latency distribution curve. **Save as PNG...** exports them.
-- **Jobs** lists every request, **Log** shows progress, and **History** keeps every run automatically. Export CSV/JSON from Results or History.
-- **New workload...** generates traffic. **Add file...** brings in your own workloads, models, or schedulers.
+**Desktop window.** Choose where to run, Simulate or Live on GPU, a workload, a model and the schedulers to compare, then press **Run**.
 
-**Terminal menu**: `python -m gpu_bench` with no arguments, in a terminal.
+- **Results**: the comparison table, broken down by request kind when the workload has kinds (retake, script sentence), the best scheduler for each metric, and a timeline of every request (hover a bar for details). **Calibrate model...** fits the simulator to a live run.
+- **Charts**: latency per scheduler and the latency distribution. **Save as PNG...** exports them.
+- **Jobs**, **Log** and **History**: every request, live progress, and every past run, saved automatically. Results and history export to CSV or JSON.
+- **New workload...** generates traffic. **Add file...** brings in your own workloads, models or schedulers.
 
-**Commands**:
+**Command line.** `python -m gpu_bench` with no arguments opens a menu in the terminal. With arguments:
 
 ```
 python -m gpu_bench list                          workloads, models, schedulers
-python -m gpu_bench <workload> [scheduler ...]    compare
+python -m gpu_bench <workload> [scheduler ...]    compare schedulers on a workload
     -m NAME       model (default: the workload's own)
     -s A,B        only these schedulers
-    --live        live run (default: simulate)
+    --live        run on the GPU (default: simulate)
     --repeat N    live: average over N runs
     --host NAME   saved host, or user@host[:port]
     --save        keep in history
     --out FILE    write .json, or .csv summary
     --json        print the full result as JSON
-python -m gpu_bench gpus [--host NAME]
+python -m gpu_bench gpus [--host NAME]            GPUs, driver, PyTorch and CUDA
 python -m gpu_bench hosts [list | add | remove | test]
 python -m gpu_bench history [list | show N | export N FILE]
 python -m gpu_bench generate NAME [--preset narration|traffic] ...
-python -m gpu_bench calibrate N [--save]
+python -m gpu_bench calibrate N [--save]          fit the simulator to live run N
 ```
 
-A file path works anywhere a name works. Add `-h` to any command for every option.
+A file path works anywhere a name does. Add `-h` to any command for all of its options.
 
-## Your own files
+## What's included
 
-Put them in `~/.gpu_bench/workloads`, `models`, or `schedulers` and they appear by name next to the samples. That folder also holds saved hosts, history, trusted server keys, and settings; set `GPU_BENCH_HOME` to move it. Passwords are never written there.
+| | |
+| --- | --- |
+| Workloads | `narration-small` (2 scripts and 8 retakes from other users), `mixed-lengths`, `priority-mix`, `token-mix` |
+| Models | `xtts` (real voice cloning, XTTS-v2), `synthetic-gpu` (PyTorch matrix multiplies sized to each request), `example-tts` and `example-llm` (timing formulas only), `example-worker` (template for your own model server) |
+| Schedulers | `fifo`, `shortest_predicted`, `priority`, `aging` (priority grows while a request waits), `fair_share` (the user with the fewest waiting requests goes next), `retake_first` (earliest deadline first: retakes should start within 2 s, sentences within 10 min) |
 
-**Workload**: requests arriving over time.
+Each run reports, per scheduler: mean and p95 latency (arrival to finish), mean wait, and requests per second, overall and for each kind of request. Live runs add GPU utilization, peak GPU memory, and the spread across repeats.
+
+## Adding your own
+
+Files in `~/.gpu_bench/workloads`, `models` or `schedulers` show up by name next to the built-in ones. That folder also holds saved hosts, run history, trusted server keys and settings (set `GPU_BENCH_HOME` to move it). Passwords are never stored there.
+
+**A scheduler** is one function. It gets the waiting requests and the current time, and returns the one to run next. It shouldn't modify `ready`.
+
+```python
+def select(ready, now_ms):
+    return min(ready, key=lambda job: job["arrival_ms"])
+```
+
+**A workload** is a list of requests with arrival times:
 
 ```json
 { "name": "my-load", "model": "example-tts",
@@ -149,16 +226,9 @@ Put them in `~/.gpu_bench/workloads`, `models`, or `schedulers` and they appear 
               "predicted_duration_ms": 400, "input": { "text": "One line to fix." } } ] }
 ```
 
-`priority`: higher runs first (missing means 0). `predicted_duration_ms`: what a scheduler sees before a request runs. `input`: what the model reads. `user` and `kind` are optional: schedulers can use them (`fair_share` balances users), and reports break latency down by `kind`. Or generate a workload with `generate`.
+`input` is what the model reads. `predicted_duration_ms` is the estimate a scheduler sees before the request runs. `priority` (higher runs first), `user` and `kind` are optional; schedulers can use them, and reports break latency down by `kind`. `generate` writes workloads for you.
 
-**Scheduler**: one function. Don't modify `ready`.
-
-```python
-def select(ready, now_ms):
-    return min(ready, key=lambda job: job["arrival_ms"])
-```
-
-**Model**: `runtime` is used for simulation; `backend` (optional) runs requests for real in live mode. Without a backend, a live run just waits for the formula's time, which is a quick way to test a setup or host.
+**A model** has a timing formula for simulation and, optionally, a backend that runs requests for real:
 
 ```json
 { "name": "my-model",
@@ -166,40 +236,25 @@ def select(ready, now_ms):
   "backend": { "type": "python", "module": "my_backend.py", "config": { "device": "cuda" } } }
 ```
 
-`runtime` takes `per_token_ms` + `token_field`, or `per_character_ms` + `text_field`. Backends:
+The formula uses `per_token_ms` with `token_field`, or `per_character_ms` with `text_field`. There are two kinds of backend:
 
-- **python**: a file with `load(config) -> state` and `infer(state, job)`, plus optional `warmup(state)` and `close(state)`. `infer` must block until the GPU work finishes (`torch.cuda.synchronize()`). Start from `defaults/backends/torch_matmul.py`.
-- **worker**: `{"type": "worker", "command": ["python", "serve.py"], "cwd": "/srv/model"}`. This is a long-running process in any language. It prints `{"ready": true}` once loaded, then answers each `{"job": {...}}` line with `{"ok": true}` or `{"error": "..."}`. Start from `defaults/backends/worker_example.py`.
+- `python`: a file defining `load(config)` and `infer(state, job)`, plus optional `warmup(state)` and `close(state)`. `infer` must wait for the GPU to finish, for example with `torch.cuda.synchronize()`. Start from `defaults/backends/torch_matmul.py`.
+- `worker`: a long-running process in any language, such as `{"type": "worker", "command": ["python", "serve.py"], "cwd": "/srv/model"}`. It prints `{"ready": true}` once loaded, then answers each `{"job": {...}}` line with `{"ok": true}` or `{"error": "..."}`. Start from `defaults/backends/worker_example.py`.
 
-Paths are relative to the model file. For SSH runs, relative backend files are copied over automatically; use an absolute `cwd` for code that already lives on the server.
-
-## Samples
-
-| | |
-| --- | --- |
-| Workloads | `narration-small` (2 scripts + 8 retakes from other users), `mixed-lengths`, `priority-mix`, `token-mix` |
-| Models | `example-tts`, `example-llm` (formula only), `xtts` (real voice cloning, XTTS-v2), `synthetic-gpu` (PyTorch GPU load), `example-worker` (worker template) |
-| Schedulers | `fifo`, `shortest_predicted`, `priority`, `aging`, `fair_share` (smallest backlog per user first), `retake_first` (earliest deadline: retakes 2 s, segments 10 min) |
-
-## What a run reports
-
-Per scheduler: mean and p95 latency (arrival to finish), mean wait, and jobs/s, overall and per request `kind`. Live runs add GPU busy % and peak memory (NVIDIA), plus the spread across repeats.
-
-Only models with a real backend (`synthetic-gpu`, `xtts`, or your own) put load on the GPU. A live run of a formula-only model like `example-tts` just waits out each request's predicted time; the app marks those runs "no GPU work". That's useful for checking a host, not for measuring it.
-
-Typical trade-offs: shortest-job wins on average latency but makes long requests wait; strict priority can starve low-priority work; aging balances the two.
+Paths are relative to the model file. For SSH runs, relative backend files are copied to the server automatically; use an absolute `cwd` for code that already lives there.
 
 ## Development
 
 ```
-python -m unittest discover tests                  # tests
-pip install pyinstaller -r requirements-gui.txt && python build.py   # app for this OS, in dist/
+python -m unittest discover tests
+pip install pyinstaller -r requirements-gui.txt && python build.py    # builds the app for this OS into dist/
+python docs/make_images.py [result.json]                             # regenerates the simulated-result images
 ```
 
-`build.py` makes `GPU-Inference-Scheduler.exe` on Windows and `GPU-Inference-Scheduler-linux-x86_64` on Linux (PyInstaller can't cross-compile, so build each on its own OS). The `release` workflow builds both on GitHub: run it from the Actions tab to download them, or push a tag (`git tag v1.0.0 && git push --tags`) to attach them to a Release.
+PyInstaller can't cross-compile, so build each app on its own OS. The `release` workflow builds both on GitHub: run it from the Actions tab, or push a tag (`git tag v1.0.0 && git push --tags`) to attach the apps to a release. CI runs the tests on Windows and Linux, from Python 3.8 to 3.13, plus a job that drives live runs over SSH against a stand-in GPU.
 
-```
-python docs/make_images.py [result.json]           # regenerate the icon and README images
-```
+Next on the list: batching and multiple concurrent requests per GPU, and preemptive policies.
 
-Planned: batching and concurrent slots per GPU, preemptive and dynamic policies.
+## License
+
+MIT. The XTTS-v2 model weights have their own non-commercial license, the [Coqui Public Model License](https://coqui.ai/cpml).

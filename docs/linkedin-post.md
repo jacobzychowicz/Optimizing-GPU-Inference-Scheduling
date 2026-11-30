@@ -1,45 +1,35 @@
 # LinkedIn post draft
 
-Ready to post as written: every number below is from the simulator and reproducible with the commands in docs/results.md. Attach docs/images/app.png (the app) or docs/images/timeline.png. If you later do the live GPU run, use the "after a live run" variant at the bottom instead.
+Every number is from the live RTX 3080 run in docs/results.md. Attach docs/images/live-charts.png (the clearest single picture) or docs/images/live-results.png (the app with its timeline). A short screen recording of a run in progress also works well.
 
 ---
 
-A creator fixing one line of narration shouldn't have to wait behind someone else's entire script.
+Someone fixing one line of narration shouldn't have to wait behind another user's entire script.
 
-While building RecapVox, a voice-cloning narration app, I hit a classic GPU problem. A long script turns into hundreds of TTS requests at once. With first-come-first-served, a one-line retake from another user waits behind all of them.
+While building RecapVox, a voice-cloning narration app, I ran into a scheduling problem. Each pasted script becomes one text-to-speech request per sentence, so a long script drops dozens of requests on the GPU at once. With first-come-first-served, a single-line retake from another user waits behind all of them.
 
-So I built a tool to compare GPU scheduling policies on realistic traffic:
+So I built a tool to measure GPU scheduling policies on realistic traffic. It replays requests in a fast simulation or live on a real GPU, locally or on a server over SSH, and records who waited and how busy the GPU was.
 
-🔹 Simulates hundreds of requests in milliseconds, or replays them live on a real GPU (locally or over SSH)
-🔹 Runs a real voice-cloning model (XTTS-v2) and samples GPU utilization and memory
-🔹 Calibrates the simulator against live runs, so new policies can be tested in seconds
-🔹 Desktop app (Windows and Linux) plus a full CLI
+On an RTX 3080 running XTTS-v2 voice cloning, a fair-share scheduler cut retake latency from 158 s to 6.2 s, about 25× faster. Script sentences finished 19% later, and throughput didn't change: the GPU did the same work in a different order.
 
-In simulation, with 2 long scripts (389 sentences) and 20 retakes sharing one GPU, a fair-share scheduler cut average retake latency from 102.6 s to 0.83 s (123×). Script sentences finished 7.6% later. Total throughput is identical, because the GPU does the same work in a different order.
+What surprised me: average latency over all requests was almost identical (96.4 s vs 96.0 s). Judged by the average, the two policies looked the same, while one group of users waited 25× longer. Shortest-job-first had the best average of all and still left retakes waiting over a minute.
 
-Biggest lesson: the "best" policy depends on who's waiting. Shortest-job-first had the best overall average, and still left retakes waiting up to two minutes. Averages hide it.
+The simulator predicted 21× before I touched a GPU, which is what it's for: try a new policy in seconds, then confirm on hardware.
 
-Code, app, and full results in the first comment.
+Code, desktop app, and full results are in the first comment.
 
-#GPU #MachineLearning #Python #SystemsEngineering #MLOps
+#GPU #MachineLearning #Python #MLOps #SystemsEngineering
 
 ---
 
 First comment:
 
-Code and downloads: https://github.com/jacobzychowicz/Optimizing-GPU-Inference-Scheduling
+Code and setup guide: https://github.com/jacobzychowicz/Optimizing-GPU-Inference-Scheduling
 Full results and how to reproduce them: https://github.com/jacobzychowicz/Optimizing-GPU-Inference-Scheduling/blob/main/docs/results.md
 
 ---
 
-Variant after a live run (replace the "In simulation" paragraph):
-
-On a [GPU] running XTTS-v2, with [N] script sentences and [N] retakes, a fair-share scheduler cut average retake latency from [x] s to [y] s ([z]×). Script sentences finished [p]% later, with the same throughput. The calibrated simulator predicted the live mean latency within [e]%.
-
----
-
 Notes:
-- Keep the real numbers; don't round up. Say "in simulation" until there is a live run.
 - If RecapVox should stay unnamed, use "a voice-cloning app I'm building".
-- Links go in the first comment: LinkedIn shows posts without links in the body to more people.
-- Only post the "Desktop app" bullet once a GitHub Release exists, so the download links work.
+- Links go in the first comment; LinkedIn shows posts without links in the body to more people.
+- Only mention downloadable apps once a GitHub Release exists, so the links work.
