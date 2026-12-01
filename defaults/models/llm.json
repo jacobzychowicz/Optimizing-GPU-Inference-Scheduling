@@ -1,0 +1,17 @@
+{
+  "name": "llm",
+  "description": "A real language model (Qwen2.5-1.5B-Instruct via Hugging Face transformers) generating each request's max_tokens on the GPU. Needs torch and transformers on the GPU machine; see defaults/backends/llm_hf.py. The runtime is a rough guess: calibrate it from a live run.",
+  "runtime": {
+    "base_ms": 30,
+    "per_token_ms": 25,
+    "token_field": "max_tokens"
+  },
+  "backend": {
+    "type": "python",
+    "module": "../backends/llm_hf.py",
+    "config": {
+      "model": "Qwen/Qwen2.5-1.5B-Instruct",
+      "device": "cuda"
+    }
+  }
+}
