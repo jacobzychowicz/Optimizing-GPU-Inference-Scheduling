@@ -426,6 +426,56 @@ class FrozenAppTests(TempHome):
                 run_anywhere(None, workload, model, FIFO, "live", 1)
 
 
+class ChatWorkloadTests(TempHome):
+    def test_chat_preset_has_batch_jobs_and_interactive_users(self):
+        from gpu_bench.workloads import generate_chat_batch
+
+        data = generate_chat_batch(users=5, batch_users=2, batch_requests=(10, 12), interactive=8)
+        kinds = {}
+        for job in data["jobs"]:
+            kinds.setdefault(job["kind"], set()).add(job["user"])
+            self.assertIn("max_tokens", job["input"])
+        self.assertEqual(kinds["batch"], {"user-1", "user-2"})
+        self.assertTrue(kinds["interactive"] <= {"user-3", "user-4", "user-5"})
+        self.assertEqual(sum(job["kind"] == "interactive" for job in data["jobs"]), 8)
+        batch = [job for job in data["jobs"] if job["kind"] == "batch" and job["user"] == "user-1"]
+        self.assertEqual({job["arrival_ms"] for job in batch}, {0}, "a batch job arrives all at once")
+
+    def test_arrival_window_follows_the_models_speed(self):
+        from gpu_bench.workloads import generate_chat_batch, generate_narration
+
+        fast = {"name": "fast", "runtime": {"base_ms": 10, "per_token_ms": 10, "token_field": "max_tokens"}}
+        slow = {"name": "slow", "runtime": {"base_ms": 100, "per_token_ms": 100, "token_field": "max_tokens"}}
+        last = lambda data: max(job["arrival_ms"] for job in data["jobs"])
+        ratio = last(generate_chat_batch(model=slow)) / last(generate_chat_batch(model=fast))
+        self.assertAlmostEqual(ratio, 10, delta=0.5)
+        fast_tts = {"name": "f", "runtime": {"base_ms": 40, "per_character_ms": 3, "text_field": "text"}}
+        slow_tts = {"name": "s", "runtime": {"base_ms": 400, "per_character_ms": 30, "text_field": "text"}}
+        ratio = last(generate_narration(segments=(20, 30), model=slow_tts)) / last(generate_narration(segments=(20, 30), model=fast_tts))
+        self.assertAlmostEqual(ratio, 10, delta=0.5)
+
+    def test_fair_share_and_deadlines_help_interactive_requests(self):
+        result = runner.execute(WORKLOADS / "chat-batch.json", MODELS / "example-llm.json",
+                                FIFO + [("fair_share", SCHEDULERS / "fair_share.py"),
+                                        ("retake_first", SCHEDULERS / "retake_first.py")])
+        interactive = {item["name"]: item["summary"]["by_kind"]["interactive"]["mean_latency_ms"]
+                       for item in result["results"]}
+        self.assertLess(interactive["fair_share"] * 5, interactive["fifo"])
+        self.assertLess(interactive["retake_first"] * 5, interactive["fifo"])
+
+    def test_llm_backend_explains_a_missing_package(self):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("llm_hf", ROOT / "defaults" / "backends" / "llm_hf.py")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        from unittest import mock
+
+        with mock.patch("importlib.util.find_spec", return_value=None):
+            with self.assertRaisesRegex(RuntimeError, "pip install torch"):
+                module.load({})
+
+
 class MismatchTests(TempHome):
     def test_text_workload_on_a_token_model_explains_itself(self):
         with self.assertRaises(ValueError) as caught:

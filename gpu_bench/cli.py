@@ -404,25 +404,35 @@ def cmd_generate(argv):
             "presets:\n"
             "  narration  long scripts split into one request per sentence (all arriving at once),\n"
             "             plus single-line retakes from other users who are waiting on them\n"
+            "  chat       batch jobs (many long generations at once) from some users, plus short\n"
+            "             interactive requests from others who are waiting on them\n"
             "  traffic    requests arriving steadily, in bursts, or ramping up\n"
             "\n"
             "examples:\n"
             f"  {prog} generate narration-busy --users 4 --segments 100 400 --retakes 20\n"
-            f"  {prog} generate chat-200 --preset traffic --count 200 --rate 4 --pattern bursty"
+            f"  {prog} generate chat-3080 --preset chat --model llm --batch-users 2 --interactive 20\n"
+            f"  {prog} generate steady-200 --preset traffic --count 200 --rate 4 --pattern bursty"
         ),
     )
     parser.add_argument("name", help="workload name (also the file name)")
-    parser.add_argument("--preset", choices=("narration", "traffic"), default="narration")
+    parser.add_argument("--preset", choices=("narration", "chat", "traffic"), default="narration")
     parser.add_argument("-m", "--model", help="model whose runtime fills predicted_duration_ms (and is the default model)")
     parser.add_argument("--seed", type=int, default=7, help="same seed, same workload (default 7)")
     parser.add_argument("--out", help="write here instead of ~/.gpu_bench/workloads/NAME.json")
     parser.add_argument("--force", action="store_true", help="overwrite an existing file")
     narration = parser.add_argument_group("narration")
-    narration.add_argument("--users", type=int, default=4, help="people sharing the GPU (default 4)")
+    narration.add_argument("--users", type=int, help="people sharing the GPU (default 4 for narration, 6 for chat)")
     narration.add_argument("--script-users", type=int, help="how many submit a full script (default: half)")
     narration.add_argument("--segments", type=int, nargs=2, default=(100, 400), metavar=("MIN", "MAX"),
                            help="sentences per script (default 100 400)")
     narration.add_argument("--retakes", type=int, default=20, help="single-line retakes (default 20)")
+    chat = parser.add_argument_group("chat (also uses --users)")
+    chat.add_argument("--batch-users", type=int, default=2, help="users who submit a batch job (default 2)")
+    chat.add_argument("--batch-requests", type=int, nargs=2, default=(20, 40), metavar=("MIN", "MAX"),
+                      help="requests per batch job (default 20 40)")
+    chat.add_argument("--interactive", type=int, default=20, help="short interactive requests (default 20)")
+    chat.add_argument("--batch-tokens", type=int, default=128, help="median max_tokens of a batch request (default 128)")
+    chat.add_argument("--chat-tokens", type=int, default=40, help="median max_tokens of an interactive request (default 40)")
     traffic = parser.add_argument_group("traffic")
     traffic.add_argument("--count", type=int, default=200)
     traffic.add_argument("--rate", type=float, default=4.0, help="requests per second (default 4)")
@@ -442,8 +452,13 @@ def cmd_generate(argv):
         model, model_name = load_json(item["path"]), item["name"]
     if args.preset == "narration":
         data = workloads.generate_narration(
-            args.name, args.users, args.script_users, args.segments, args.retakes,
+            args.name, args.users or 4, args.script_users, args.segments, args.retakes,
             model=model, model_name=model_name, seed=args.seed,
+        )
+    elif args.preset == "chat":
+        data = workloads.generate_chat_batch(
+            args.name, args.users or 6, args.batch_users, args.batch_requests, args.interactive,
+            args.batch_tokens, args.chat_tokens, model=model, model_name=model_name, seed=args.seed,
         )
     else:
         data = workloads.generate_traffic(
@@ -460,7 +475,7 @@ def cmd_generate(argv):
         kinds[job.get("kind", "request")] = kinds.get(job.get("kind", "request"), 0) + 1
     detail = ", ".join(f"{count} {kind}" for kind, count in kinds.items())
     print(f"wrote {path}: {len(data['jobs'])} jobs ({detail}), model {data['model']}")
-    print(f"run it with: {prog} {args.name} fifo fair_share retake_first")
+    print(f"run it with: {prog} {args.name} fifo fair_share retake_first shortest_predicted")
     return 0
 
 

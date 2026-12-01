@@ -1,0 +1,955 @@
+{
+  "name": "chat-batch",
+  "description": "Batch jobs from user-1 (30 requests), user-2 (29 requests) arrive all at once, while 20 short interactive requests arrive from 4 other users who are waiting on them. Generated with seed 7.",
+  "model": "llm",
+  "jobs": [
+    {
+      "id": "user-1-batch001",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: had that before gate city hunters far the the final the district city district ordinary the began this the with over the leaders but break to and red gate what over this message red quest quest district guild student began who final message been but to argued to the to silence argued with for training the for the warrior gate the argued for that changed training new the know argued leaders student student waiting of did a break enemy of was of the who for",
+        "max_tokens": 241
+      },
+      "predicted_duration_ms": 6055
+    },
+    {
+      "id": "user-1-batch002",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: student training the he argued never student with moon about student the the new believed before night the final quest disappeared began for at this a gate new with quest hunters did to the expected did night he for enemy moon about warrior hunters the argued warrior enemy changed the city a new leaders with dungeon battle he moon every battle about but the while what they of the break to everything expected city their know began the eastern eastern the everything district for but hunters break never",
+        "max_tokens": 56
+      },
+      "predicted_duration_ms": 1430
+    },
+    {
+      "id": "user-1-batch003",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: ordinary kingdom returned night that this warrior enemy far while dungeon the that did message what final kingdom know expected did system the the disappeared night while who disappeared far everything battle had changed had over been gate while every student the years rise a student quest did",
+        "max_tokens": 200
+      },
+      "predicted_duration_ms": 5030
+    },
+    {
+      "id": "user-1-batch004",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: dungeon new waiting before break ordinary everything had at waiting a the the this new at night he had the rise about eastern never battle been argued the night the before had the kingdom rise but changed the gate greatest a message hunters enemy night the began red the that hunters the the disappeared years the the that had had",
+        "max_tokens": 70
+      },
+      "predicted_duration_ms": 1780
+    },
+    {
+      "id": "user-1-batch005",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: under expected years kingdom before silence expected message enemy system rise in been the student not eastern not night did had everything message new hunters for training disappeared had warrior in of enemy returned battle the before training at quest gate far system training",
+        "max_tokens": 78
+      },
+      "predicted_duration_ms": 1980
+    },
+    {
+      "id": "user-1-batch006",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: returned break greatest gate the training city enemy message this did night eastern training years the while that was greatest leaders that the to to what enemy never guild believed expected did night never a waiting under battle this did night had district and returned battle waiting greatest battle under not the guild every training waiting had for while guild of who a while argued for was waiting but before the not far was in under break eastern greatest greatest warrior ordinary",
+        "max_tokens": 54
+      },
+      "predicted_duration_ms": 1380
+    },
+    {
+      "id": "user-1-batch007",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: not changed city he everything final leaders what about in argued silence did while the city who waiting training quest not know with was training expected and rise this that gate eastern a in the rise warrior an new argued night stronger that before the he with rise an with not kingdom know had never final the returned did silence training quest their for break moon student was enemy the that they battle system returned a under",
+        "max_tokens": 138
+      },
+      "predicted_duration_ms": 3480
+    },
+    {
+      "id": "user-1-batch008",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: ordinary disappeared a what under the not warrior system moon for waiting the they eastern began years kingdom the changed changed greatest did a been ordinary silence training guild had the night message while but the who greatest expected to while but a the but night over had argued changed did guild battle in expected expected had quest waiting had eastern began silence the dungeon the ordinary waiting began rise over was but new returned with night began the before with expected final had break break over the the",
+        "max_tokens": 138
+      },
+      "predicted_duration_ms": 3480
+    },
+    {
+      "id": "user-1-batch009",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: did returned the under for at the waiting never a believed was district everything changed a waiting the been while this system they leaders break eastern moon greatest enemy while did and years hunters changed rise with that system over warrior the years dungeon and while training argued silence message guild red break at expected the an a every in break to kingdom the for",
+        "max_tokens": 75
+      },
+      "predicted_duration_ms": 1905
+    },
+    {
+      "id": "user-1-batch010",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: a the the new leaders not far ordinary the had new everything what ordinary moon while hunters and enemy argued at over the student disappeared expected expected argued believed disappeared that before the of at ordinary training a the greatest gate who had the and been",
+        "max_tokens": 74
+      },
+      "predicted_duration_ms": 1880
+    },
+    {
+      "id": "user-1-batch011",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: began final ordinary warrior break for began city a over with enemy this their everything far changed they the the expected argued a gate in final expected had rise guild had night student disappeared in at student silence at had began waiting dungeon argued years and at district night moon gate hunters",
+        "max_tokens": 139
+      },
+      "predicted_duration_ms": 3505
+    },
+    {
+      "id": "user-1-batch012",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: know quest argued break the dungeon district and was the moon of an changed the in the warrior training a rise district before changed what a break argued break to stronger over that quest of kingdom warrior rise the at leaders a argued quest a but far not a changed was at silence city for the that that break the that break expected the guild",
+        "max_tokens": 151
+      },
+      "predicted_duration_ms": 3805
+    },
+    {
+      "id": "user-1-batch013",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: been rise student changed stronger had system the but changed but an the final with final the that system final a he training message with an that stronger greatest the stronger he city dungeon red a but a a ordinary and a system message at not argued the they argued believed",
+        "max_tokens": 58
+      },
+      "predicted_duration_ms": 1480
+    },
+    {
+      "id": "user-1-batch014",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: student what that gate system the the over had of a an disappeared of began before under greatest warrior rise eastern was who message enemy over the while to the returned system before the stronger final rise their message for their an and for about but over a did battle was that dungeon ordinary began changed message disappeared about rise while new what city who final had the the moon the every the red every was that silence stronger every what student believed hunters",
+        "max_tokens": 95
+      },
+      "predicted_duration_ms": 2405
+    },
+    {
+      "id": "user-1-batch015",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: night night quest night before enemy believed red believed but leaders the everything kingdom city over rise quest before leaders over in the over the leaders at know warrior for leaders everything their the know the know training argued district never they the the district he know to the new ordinary dungeon the leaders new believed every a student the dungeon in the had had kingdom was system battle rise the their kingdom did eastern warrior the final rise what gate the moon before eastern never the the the",
+        "max_tokens": 194
+      },
+      "predicted_duration_ms": 4880
+    },
+    {
+      "id": "user-1-batch016",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: the leaders the know not began he night hunters the final battle the hunters but the had district silence that with district district a been that expected under the but with returned the break the message the city greatest a not night the greatest eastern had that with message warrior before the final changed quest",
+        "max_tokens": 157
+      },
+      "predicted_duration_ms": 3955
+    },
+    {
+      "id": "user-1-batch017",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: training eastern believed who know not years been to in red ordinary gate know ordinary the the what their before city they an before moon red under rise what had this red enemy the break the before the their years an the",
+        "max_tokens": 145
+      },
+      "predicted_duration_ms": 3655
+    },
+    {
+      "id": "user-1-batch018",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: that the for was red did this student leaders not did with not did about a waiting at enemy been expected a final while every the they what warrior was under system student dungeon the changed red final the they believed disappeared their had the disappeared years moon enemy hunters new had new",
+        "max_tokens": 87
+      },
+      "predicted_duration_ms": 2205
+    },
+    {
+      "id": "user-1-batch019",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: waiting guild their gate the not in hunters in district moon gate a a kingdom changed rise believed the returned this leaders while the with the they rise in know greatest the for over the argued but rise that the in system to had rise a changed student over did city system system stronger kingdom quest the that for red hunters red silence stronger break a the new their did the city quest moon city began been but under but break waiting what but but rise kingdom what argued what",
+        "max_tokens": 109
+      },
+      "predicted_duration_ms": 2755
+    },
+    {
+      "id": "user-1-batch020",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: before was expected city ordinary a of for not new waiting break changed for hunters not the the gate the their dungeon message know the guild while a moon kingdom every what did in began at quest years warrior been who not disappeared dungeon new did the battle message",
+        "max_tokens": 77
+      },
+      "predicted_duration_ms": 1955
+    },
+    {
+      "id": "user-1-batch021",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: but enemy kingdom and he leaders argued this for had about new about argued silence student was a silence stronger the their message every message dungeon argued with city district quest the had not the about with stronger their district hunters never was",
+        "max_tokens": 127
+      },
+      "predicted_duration_ms": 3205
+    },
+    {
+      "id": "user-1-batch022",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: the before never did that that never who for returned for hunters disappeared that every but and argued hunters district with the before disappeared what ordinary message who system the red the was disappeared the to disappeared with student silence ordinary the system not they who quest",
+        "max_tokens": 114
+      },
+      "predicted_duration_ms": 2880
+    },
+    {
+      "id": "user-1-batch023",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: the he what of over the not the a argued but that district who new years ordinary kingdom over ordinary their city district greatest rise city returned expected a had argued been dungeon gate warrior about years returned believed under the they of system greatest stronger hunters had every waiting the battle night but that their silence kingdom argued who returned but who about ordinary never system moon system",
+        "max_tokens": 60
+      },
+      "predicted_duration_ms": 1530
+    },
+    {
+      "id": "user-1-batch024",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: district night at the and message gate greatest changed for the changed believed the about in with the training a quest a the district before far dungeon had quest with before that a everything training had student had battle gate disappeared silence returned for silence they battle of changed new the message",
+        "max_tokens": 83
+      },
+      "predicted_duration_ms": 2105
+    },
+    {
+      "id": "user-1-batch025",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: and changed not had the know believed enemy what stronger for had everything what to the waiting ordinary battle was of a expected to began about student before every the what began new final the years new city with changed argued to new what disappeared moon district system gate",
+        "max_tokens": 243
+      },
+      "predicted_duration_ms": 6105
+    },
+    {
+      "id": "user-1-batch026",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: hunters district the city years eastern gate returned the did the this changed that had returned about argued the expected argued he message the system and was greatest ordinary had that red everything city what district battle the while final",
+        "max_tokens": 162
+      },
+      "predicted_duration_ms": 4080
+    },
+    {
+      "id": "user-1-batch027",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: leaders guild the the for who believed in break about was over enemy far city the the a began night about waiting new in but under the began warrior night kingdom under rise changed before and their but the for they a the for returned for quest with believed their was they did night training district while what student guild the enemy everything who quest while disappeared they quest in quest did but moon",
+        "max_tokens": 194
+      },
+      "predicted_duration_ms": 4880
+    },
+    {
+      "id": "user-1-batch028",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: quest he while the an never been every a before had training for dungeon enemy believed returned at what district not but began training every of eastern returned moon did district the the had kingdom every battle system know the the with quest",
+        "max_tokens": 99
+      },
+      "predicted_duration_ms": 2505
+    },
+    {
+      "id": "user-1-batch029",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: for student rise while disappeared their returned their message ordinary enemy system the the red every years the at quest he in disappeared message eastern the at break the student at disappeared a the did enemy had gate ordinary with training for over a eastern their night gate that an student argued district to at what know but moon dungeon the who but new ordinary message of the who everything about rise",
+        "max_tokens": 79
+      },
+      "predicted_duration_ms": 2005
+    },
+    {
+      "id": "user-1-batch030",
+      "user": "user-1",
+      "kind": "batch",
+      "arrival_ms": 0,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: the moon had know the did the a had greatest before he but eastern moon greatest waiting but the the student they been break not had greatest stronger had to know what the in rise a changed silence with for dungeon for the argued that a the far was did quest dungeon district message years a stronger eastern break night he every never know ordinary the a their",
+        "max_tokens": 153
+      },
+      "predicted_duration_ms": 3855
+    },
+    {
+      "id": "chat-013",
+      "user": "user-5",
+      "kind": "interactive",
+      "arrival_ms": 6202,
+      "priority": 2,
+      "input": {
+        "prompt": "Explain recursion to a ten year old.",
+        "max_tokens": 49
+      },
+      "predicted_duration_ms": 1255
+    },
+    {
+      "id": "user-2-batch001",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: training red gate the for the every everything disappeared the returned final guild kingdom new a warrior greatest gate returned the and argued waiting about moon leaders break the stronger was returned kingdom changed the the a city had silence training at new an gate the the at had with this the disappeared guild for the had this had far the the district eastern system the argued a but not",
+        "max_tokens": 188
+      },
+      "predicted_duration_ms": 4730
+    },
+    {
+      "id": "user-2-batch002",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: gate their their returned about what red but expected had night eastern the that at who the at the over final district the guild at leaders final know under began student but who of everything kingdom returned the the argued this argued that the greatest eastern began",
+        "max_tokens": 95
+      },
+      "predicted_duration_ms": 2405
+    },
+    {
+      "id": "user-2-batch003",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: the their he for did years to enemy ordinary leaders not message a disappeared message argued the in the the what everything night gate waiting while ordinary years never this an kingdom been a the before silence years believed far was the argued had disappeared the an believed an system ordinary eastern training before system been training over hunters their for had a quest a a returned everything system ordinary over eastern had did the the",
+        "max_tokens": 60
+      },
+      "predicted_duration_ms": 1530
+    },
+    {
+      "id": "user-2-batch004",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: silence with rise new returned student for returned a for night battle was eastern under system and for ordinary had never the hunters did but before everything been the the silence the system this the changed a night returned in changed leaders moon the waiting at in the system of they been every began the that an enemy years everything who hunters began never district a district student night district began ordinary been an silence returned what leaders dungeon but that not leaders for while",
+        "max_tokens": 93
+      },
+      "predicted_duration_ms": 2355
+    },
+    {
+      "id": "user-2-batch005",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: break city training eastern final far the warrior who leaders ordinary over that the moon waiting in far the been over argued that gate began final message the in far far that years stronger was had their red gate who hunters expected a argued student believed guild far rise gate the who was while new dungeon red a the quest believed about",
+        "max_tokens": 84
+      },
+      "predicted_duration_ms": 2130
+    },
+    {
+      "id": "user-2-batch006",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: but argued over rise kingdom a while stronger expected in the believed what every the disappeared had been at returned message disappeared the quest that know been far far did training the every warrior expected dungeon for did over for under he waiting greatest they disappeared in that greatest believed gate over silence was eastern in know years night a leaders night argued that",
+        "max_tokens": 62
+      },
+      "predicted_duration_ms": 1580
+    },
+    {
+      "id": "user-2-batch007",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: gate break changed new of returned who their for silence years training guild over disappeared of to moon greatest hunters far final kingdom of hunters believed under the the break ordinary been had before student been expected for dungeon in city the an ordinary the argued everything every the the changed while who battle red in the the every and system red the battle gate the city",
+        "max_tokens": 67
+      },
+      "predicted_duration_ms": 1705
+    },
+    {
+      "id": "user-2-batch008",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: before quest red the in final this never a they never warrior training for they final everything enemy began an for the did began had know the a was a the hunters new they of about not greatest expected waiting system but quest a about the ordinary an to for final city a the city the that district that warrior been enemy had a this he leaders the the a quest an greatest hunters who their did they greatest system eastern under district they enemy the a years",
+        "max_tokens": 184
+      },
+      "predicted_duration_ms": 4630
+    },
+    {
+      "id": "user-2-batch009",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: city that city years an quest the silence in message district message new quest disappeared message in red waiting but over dungeon rise moon hunters system not everything district the disappeared dungeon returned eastern who to night quest in student that far the that silence had district district",
+        "max_tokens": 92
+      },
+      "predicted_duration_ms": 2330
+    },
+    {
+      "id": "user-2-batch010",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: and the about not far expected began while in the not about the was had expected battle stronger while dungeon final far for the their the the the that stronger the over about the argued who the night this for argued every a every waiting enemy a began but everything kingdom the far what the ordinary an that with was stronger not every battle the and had for did a the",
+        "max_tokens": 45
+      },
+      "predicted_duration_ms": 1155
+    },
+    {
+      "id": "user-2-batch011",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: kingdom ordinary everything guild began rise years kingdom final night for message know the that and battle ordinary gate dungeon that their but under for was and ordinary been for argued believed their had for moon rise dungeon in about argued far had leaders about new this been in in training training was began that in at an the final not before expected changed eastern this kingdom disappeared with for had with the with leaders with",
+        "max_tokens": 89
+      },
+      "predicted_duration_ms": 2255
+    },
+    {
+      "id": "user-2-batch012",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: did who began dungeon for while district warrior message had of an with greatest a years night but quest they while did the they for at what ordinary of a training for at the gate know ordinary for silence began warrior expected that city in over disappeared stronger an warrior while had know student every ordinary that silence returned the the quest the did with eastern the message break not night changed did rise stronger argued while a and while message greatest that everything the but training they what",
+        "max_tokens": 82
+      },
+      "predicted_duration_ms": 2080
+    },
+    {
+      "id": "user-2-batch013",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: this every quest over not the an never new every not expected the of enemy but began district he been but who the he their years battle warrior what was gate with had message battle and guild silence argued changed a in hunters",
+        "max_tokens": 142
+      },
+      "predicted_duration_ms": 3580
+    },
+    {
+      "id": "user-2-batch014",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: for the he did this the with the training quest was was the did message the training warrior leaders they at began the before began hunters city the rise night at student the who the he about leaders ordinary before began message moon a an he an believed everything the under years warrior rise enemy a that over of about student district a ordinary this the this enemy",
+        "max_tokens": 62
+      },
+      "predicted_duration_ms": 1580
+    },
+    {
+      "id": "user-2-batch015",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: that greatest new who gate system of leaders at the argued did argued the returned the new the argued believed and far disappeared the argued changed greatest the a to at returned the the district know years never know about night and never warrior he the everything hunters stronger everything training the training city years in leaders a",
+        "max_tokens": 99
+      },
+      "predicted_duration_ms": 2505
+    },
+    {
+      "id": "user-2-batch016",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: a while greatest for had for for every training about ordinary that was and hunters ordinary break under new believed break dungeon years the kingdom about was gate while he greatest moon every the believed battle final red returned enemy not night with",
+        "max_tokens": 133
+      },
+      "predicted_duration_ms": 3355
+    },
+    {
+      "id": "user-2-batch017",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: district began final gate that greatest final gate student city a did ordinary the that with system hunters at everything argued kingdom returned was while that with for a while began with the the greatest student far waiting and district who eastern kingdom had the eastern returned under moon for under district far dungeon",
+        "max_tokens": 150
+      },
+      "predicted_duration_ms": 3780
+    },
+    {
+      "id": "user-2-batch018",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: know quest hunters did at eastern system the but did did years about the the changed an the enemy guild student about silence not ordinary to expected was about enemy this the message dungeon leaders while a red before the a stronger they moon about was argued rise city gate",
+        "max_tokens": 110
+      },
+      "predicted_duration_ms": 2780
+    },
+    {
+      "id": "user-2-batch019",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: while was the in everything believed argued message that the in night rise of argued that quest returned for the silence about disappeared their the message gate that warrior expected this district night this for but city for years quest city an had red silence ordinary the enemy",
+        "max_tokens": 51
+      },
+      "predicted_duration_ms": 1305
+    },
+    {
+      "id": "user-2-batch020",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: rise had who red was had a at waiting night this red final message hunters the the he argued expected of far silence disappeared know they red moon greatest began ordinary been and but for student believed believed moon returned hunters did the rise with years night the the the a their he the about but what believed moon that had in enemy a waiting did the hunters a a far the disappeared stronger returned",
+        "max_tokens": 95
+      },
+      "predicted_duration_ms": 2405
+    },
+    {
+      "id": "user-2-batch021",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: did far who red under been the this eastern the the night message a and ordinary a had at break warrior message not system hunters about eastern ordinary guild an never their moon leaders that the in guild expected that in to training for years district an the night a leaders final not quest a guild the that who",
+        "max_tokens": 111
+      },
+      "predicted_duration_ms": 2805
+    },
+    {
+      "id": "user-2-batch022",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: the began battle system the the the waiting new had far far under the over he silence enemy not the eastern the the every not training changed for ordinary training the message city the dungeon a training not years final every in district began rise every hunters city an never not believed night hunters greatest city the know",
+        "max_tokens": 75
+      },
+      "predicted_duration_ms": 1905
+    },
+    {
+      "id": "user-2-batch023",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: the system at over under returned final for city guild about know who but city in at training new far not disappeared final had night a the they new new did quest never years new the waiting eastern message about a changed was message kingdom was while know of never believed message the guild greatest the dungeon changed rise break message at everything what moon ordinary hunters the battle to district a for changed",
+        "max_tokens": 144
+      },
+      "predicted_duration_ms": 3630
+    },
+    {
+      "id": "user-2-batch024",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: system had before system eastern final a before ordinary that they about the kingdom kingdom quest over never over in every district he waiting the the the been city break the enemy believed the hunters gate student under returned the but he had they stronger warrior enemy at this in was did city but waiting their about for red break the an everything that that student",
+        "max_tokens": 92
+      },
+      "predicted_duration_ms": 2330
+    },
+    {
+      "id": "user-2-batch025",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: waiting never hunters dungeon know the returned the night gate who city the break student before a was began warrior of quest night training hunters dungeon red a argued training a student silence for training and with that before believed everything they greatest red hunters waiting began hunters but know know that waiting an believed the argued he district did believed their training an message the they did far",
+        "max_tokens": 112
+      },
+      "predicted_duration_ms": 2830
+    },
+    {
+      "id": "user-2-batch026",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: a student what had enemy everything hunters new began with the had the not this changed at under disappeared was not for but final system began a expected enemy years final the believed stronger the battle gate waiting far a the city ordinary they not student expected the returned about was the",
+        "max_tokens": 121
+      },
+      "predicted_duration_ms": 3055
+    },
+    {
+      "id": "user-2-batch027",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: an enemy at about a changed ordinary a under under with the eastern new red the had far city he before kingdom they new for argued quest red every that eastern for not waiting know years district city to everything warrior every break break for night about before stronger that the that ordinary break every dungeon been ordinary the before eastern greatest they with what before for argued and the district while",
+        "max_tokens": 107
+      },
+      "predicted_duration_ms": 2705
+    },
+    {
+      "id": "user-2-batch028",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: under about years this for silence did training the to system who the know to training been far message while stronger waiting they and the break kingdom the message the eastern kingdom hunters over the the not returned that new with their began not eastern everything battle an did a of stronger system disappeared about final greatest that began",
+        "max_tokens": 179
+      },
+      "predicted_duration_ms": 4505
+    },
+    {
+      "id": "user-2-batch029",
+      "user": "user-2",
+      "kind": "batch",
+      "arrival_ms": 10807,
+      "priority": 1,
+      "input": {
+        "prompt": "Summarize the following document in detail: over began never far been that training this eastern and guild that in every did final over while under the every enemy the gate had an about an know greatest while new city quest a the to of of eastern eastern",
+        "max_tokens": 132
+      },
+      "predicted_duration_ms": 3330
+    },
+    {
+      "id": "chat-018",
+      "user": "user-3",
+      "kind": "interactive",
+      "arrival_ms": 20033,
+      "priority": 2,
+      "input": {
+        "prompt": "What does this error mean?",
+        "max_tokens": 54
+      },
+      "predicted_duration_ms": 1380
+    },
+    {
+      "id": "chat-008",
+      "user": "user-6",
+      "kind": "interactive",
+      "arrival_ms": 27455,
+      "priority": 2,
+      "input": {
+        "prompt": "What is the capital of Australia?",
+        "max_tokens": 73
+      },
+      "predicted_duration_ms": 1855
+    },
+    {
+      "id": "chat-002",
+      "user": "user-4",
+      "kind": "interactive",
+      "arrival_ms": 28396,
+      "priority": 2,
+      "input": {
+        "prompt": "How do I reverse a list in Python?",
+        "max_tokens": 40
+      },
+      "predicted_duration_ms": 1030
+    },
+    {
+      "id": "chat-015",
+      "user": "user-3",
+      "kind": "interactive",
+      "arrival_ms": 40114,
+      "priority": 2,
+      "input": {
+        "prompt": "What does this error mean?",
+        "max_tokens": 29
+      },
+      "predicted_duration_ms": 755
+    },
+    {
+      "id": "chat-007",
+      "user": "user-6",
+      "kind": "interactive",
+      "arrival_ms": 53547,
+      "priority": 2,
+      "input": {
+        "prompt": "What does this error mean?",
+        "max_tokens": 27
+      },
+      "predicted_duration_ms": 705
+    },
+    {
+      "id": "chat-011",
+      "user": "user-3",
+      "kind": "interactive",
+      "arrival_ms": 66681,
+      "priority": 2,
+      "input": {
+        "prompt": "Explain recursion to a ten year old.",
+        "max_tokens": 52
+      },
+      "predicted_duration_ms": 1330
+    },
+    {
+      "id": "chat-006",
+      "user": "user-3",
+      "kind": "interactive",
+      "arrival_ms": 79462,
+      "priority": 2,
+      "input": {
+        "prompt": "How do I reverse a list in Python?",
+        "max_tokens": 28
+      },
+      "predicted_duration_ms": 730
+    },
+    {
+      "id": "chat-020",
+      "user": "user-5",
+      "kind": "interactive",
+      "arrival_ms": 83292,
+      "priority": 2,
+      "input": {
+        "prompt": "Give me three name ideas for a coffee shop.",
+        "max_tokens": 67
+      },
+      "predicted_duration_ms": 1705
+    },
+    {
+      "id": "chat-017",
+      "user": "user-4",
+      "kind": "interactive",
+      "arrival_ms": 84479,
+      "priority": 2,
+      "input": {
+        "prompt": "Translate 'good morning' into Spanish.",
+        "max_tokens": 23
+      },
+      "predicted_duration_ms": 605
+    },
+    {
+      "id": "chat-005",
+      "user": "user-6",
+      "kind": "interactive",
+      "arrival_ms": 100738,
+      "priority": 2,
+      "input": {
+        "prompt": "Can you rewrite this sentence to sound friendlier?",
+        "max_tokens": 24
+      },
+      "predicted_duration_ms": 630
+    },
+    {
+      "id": "chat-019",
+      "user": "user-4",
+      "kind": "interactive",
+      "arrival_ms": 108472,
+      "priority": 2,
+      "input": {
+        "prompt": "How do I reverse a list in Python?",
+        "max_tokens": 136
+      },
+      "predicted_duration_ms": 3430
+    },
+    {
+      "id": "chat-012",
+      "user": "user-6",
+      "kind": "interactive",
+      "arrival_ms": 108476,
+      "priority": 2,
+      "input": {
+        "prompt": "What does this error mean?",
+        "max_tokens": 18
+      },
+      "predicted_duration_ms": 480
+    },
+    {
+      "id": "chat-004",
+      "user": "user-4",
+      "kind": "interactive",
+      "arrival_ms": 110269,
+      "priority": 2,
+      "input": {
+        "prompt": "What does this error mean?",
+        "max_tokens": 38
+      },
+      "predicted_duration_ms": 980
+    },
+    {
+      "id": "chat-014",
+      "user": "user-3",
+      "kind": "interactive",
+      "arrival_ms": 111964,
+      "priority": 2,
+      "input": {
+        "prompt": "How do I reverse a list in Python?",
+        "max_tokens": 31
+      },
+      "predicted_duration_ms": 805
+    },
+    {
+      "id": "chat-016",
+      "user": "user-6",
+      "kind": "interactive",
+      "arrival_ms": 123813,
+      "priority": 2,
+      "input": {
+        "prompt": "What does this error mean?",
+        "max_tokens": 24
+      },
+      "predicted_duration_ms": 630
+    },
+    {
+      "id": "chat-001",
+      "user": "user-5",
+      "kind": "interactive",
+      "arrival_ms": 124689,
+      "priority": 2,
+      "input": {
+        "prompt": "Give me three name ideas for a coffee shop.",
+        "max_tokens": 57
+      },
+      "predicted_duration_ms": 1455
+    },
+    {
+      "id": "chat-010",
+      "user": "user-3",
+      "kind": "interactive",
+      "arrival_ms": 129934,
+      "priority": 2,
+      "input": {
+        "prompt": "Summarize this paragraph in one line.",
+        "max_tokens": 40
+      },
+      "predicted_duration_ms": 1030
+    },
+    {
+      "id": "chat-009",
+      "user": "user-6",
+      "kind": "interactive",
+      "arrival_ms": 130941,
+      "priority": 2,
+      "input": {
+        "prompt": "Can you rewrite this sentence to sound friendlier?",
+        "max_tokens": 48
+      },
+      "predicted_duration_ms": 1230
+    },
+    {
+      "id": "chat-003",
+      "user": "user-5",
+      "kind": "interactive",
+      "arrival_ms": 135089,
+      "priority": 2,
+      "input": {
+        "prompt": "Translate 'good morning' into Spanish.",
+        "max_tokens": 39
+      },
+      "predicted_duration_ms": 1005
+    }
+  ]
+}

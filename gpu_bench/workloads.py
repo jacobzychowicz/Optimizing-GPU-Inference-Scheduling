@@ -6,6 +6,10 @@ Meanwhile other users retake single lines, which they are waiting on. With
 first-come-first-served, a retake waits behind every segment of every script
 ahead of it.
 
+chat: the general version of the same problem for language models. Some users each
+submit a batch job (many long generations at once); others send short interactive
+requests they are waiting on.
+
 traffic: generic requests arriving steadily, in bursts, or ramping up, with
 long-tailed lengths, for language models (max_tokens) or speech (text).
 """
@@ -87,7 +91,9 @@ def generate_narration(
 
     jobs = []
     # The first script starts the run; the others arrive while it is being voiced.
-    total_ms = sum(fallback({"input": {"text": line}}) for _user, lines in scripts for line in lines)
+    # Arrivals are spread over the time the scripts take on this model, so a slow real model
+    # (XTTS) gets a proportionally wider window than the fast example formula.
+    total_ms = sum(_estimate(model, {"input": {"text": line}}, fallback) for _user, lines in scripts for line in lines)
     start = 0
     for index, (user, lines) in enumerate(scripts):
         if index:
@@ -129,6 +135,100 @@ def generate_narration(
             f"Generated with seed {seed}."
         ),
         "model": model_name or (model or {}).get("name") or "example-tts",
+        "jobs": jobs,
+    }
+
+
+_QUESTIONS = (
+    "What does this error mean?", "Can you rewrite this sentence to sound friendlier?",
+    "Give me three name ideas for a coffee shop.", "How do I reverse a list in Python?",
+    "Summarize this paragraph in one line.", "What is the capital of Australia?",
+    "Explain recursion to a ten year old.", "Translate 'good morning' into Spanish.",
+)
+
+
+def generate_chat_batch(
+    name="chat-batch",
+    users=6,
+    batch_users=2,
+    batch_requests=(20, 40),
+    interactive=20,
+    batch_tokens=128,
+    chat_tokens=40,
+    model=None,
+    model_name=None,
+    seed=7,
+):
+    """Interactive chat requests sharing a GPU with batch jobs.
+
+    users: how many people share the GPU.
+    batch_users: how many of them submit a batch job (default 2).
+    batch_requests: (min, max) requests per batch job, all arriving at once.
+    interactive: short requests from the other users, spread over the run.
+    batch_tokens / chat_tokens: median max_tokens for each kind (long-tailed).
+    model: model dict used for predicted_duration_ms and the arrival window
+           (default: 30 ms + 25 ms per token).
+    """
+    rng = random.Random(seed)
+    users = max(2, int(users))
+    batch_users = max(1, min(users - 1, int(batch_users)))
+    low, high = sorted((max(1, int(batch_requests[0])), max(1, int(batch_requests[1]))))
+
+    def fallback(job):
+        return 30 + 25 * job["input"]["max_tokens"]
+
+    batches = []
+    for index in range(batch_users):
+        user = f"user-{index + 1}"
+        count = rng.randint(low, high)
+        sizes = [_lognormal_int(rng, batch_tokens, 0.5, 16, batch_tokens * 4) for _ in range(count)]
+        batches.append((user, sizes))
+
+    def batch_job(user, number, size, start):
+        words = " ".join(rng.choice(_WORDS) for _ in range(rng.randint(40, 90)))
+        return {
+            "id": f"{user}-batch{number:03d}",
+            "user": user,
+            "kind": "batch",
+            "arrival_ms": start,
+            "priority": 1,
+            "input": {"prompt": f"Summarize the following document in detail: {words}", "max_tokens": size},
+        }
+
+    total_ms = sum(_estimate(model, batch_job(user, 0, size, 0), fallback) for user, sizes in batches for size in sizes)
+    jobs = []
+    start = 0
+    for index, (user, sizes) in enumerate(batches):
+        if index:
+            start = int(rng.uniform(0, total_ms * 0.25))
+        for number, size in enumerate(sizes, start=1):
+            jobs.append(batch_job(user, number, size, start))
+
+    chatters = [f"user-{index + 1}" for index in range(batch_users, users)]
+    for number in range(1, int(interactive) + 1):
+        jobs.append(
+            {
+                "id": f"chat-{number:03d}",
+                "user": rng.choice(chatters),
+                "kind": "interactive",
+                "arrival_ms": int(rng.uniform(0, total_ms * 0.8)),
+                "priority": 2,
+                "input": {"prompt": rng.choice(_QUESTIONS),
+                          "max_tokens": _lognormal_int(rng, chat_tokens, 0.5, 8, chat_tokens * 4)},
+            }
+        )
+
+    for job in jobs:
+        job["predicted_duration_ms"] = round(_estimate(model, job, fallback))
+    jobs.sort(key=lambda job: (job["arrival_ms"], job["id"]))
+    described = ", ".join(f"{user} ({len(sizes)} requests)" for user, sizes in batches)
+    return {
+        "name": name,
+        "description": (
+            f"Batch jobs from {described} arrive all at once, while {int(interactive)} short interactive "
+            f"requests arrive from {len(chatters)} other users who are waiting on them. Generated with seed {seed}."
+        ),
+        "model": model_name or (model or {}).get("name") or "example-llm",
         "jobs": jobs,
     }
 

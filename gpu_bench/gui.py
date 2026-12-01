@@ -195,6 +195,7 @@ if Qt is not None:
             self.name = QLineEdit("narration-busy")
             self.preset = QComboBox()
             self.preset.addItem("Narration: scripts + retakes", "narration")
+            self.preset.addItem("Chat: interactive requests + batch jobs", "chat")
             self.preset.addItem("Traffic: steady / bursty / ramp", "traffic")
             self.model = QComboBox()
             for item in models:
@@ -209,6 +210,11 @@ if Qt is not None:
             self.seg_min = _spin(1, 5000, 100)
             self.seg_max = _spin(1, 5000, 400)
             self.retakes = _spin(0, 5000, 20)
+            self.chat_users = _spin(2, 100, 6)
+            self.batch_users = _spin(1, 100, 2)
+            self.batch_min = _spin(1, 5000, 20)
+            self.batch_max = _spin(1, 5000, 40)
+            self.interactive = _spin(0, 5000, 20)
             self.count = _spin(1, 100000, 200)
             self.rate = _spin(1, 1000, 4)
             self.pattern = QComboBox()
@@ -224,9 +230,12 @@ if Qt is not None:
             self.narration_rows = [("Users sharing the GPU", self.users), ("Users with a full script", self.script_users),
                                    ("Lines per script, min", self.seg_min), ("Lines per script, max", self.seg_max),
                                    ("Single-line retakes", self.retakes)]
+            self.chat_rows = [("Users sharing the GPU", self.chat_users), ("Users with a batch job", self.batch_users),
+                              ("Requests per batch job, min", self.batch_min), ("Requests per batch job, max", self.batch_max),
+                              ("Interactive requests", self.interactive)]
             self.traffic_rows = [("Requests", self.count), ("Requests per second", self.rate),
                                  ("Arrivals", self.pattern), ("Size", self.field)]
-            for label, widget in self.narration_rows + self.traffic_rows:
+            for label, widget in self.narration_rows + self.chat_rows + self.traffic_rows:
                 form.addRow(label, widget)
             form.addRow("Seed", self.seed)
             self.form = form
@@ -234,7 +243,9 @@ if Qt is not None:
             self._preset_changed()
 
             note = QLabel("Narration: each script arrives at once as one request per sentence, while other users "
-                          "wait on single-line retakes. Saved to ~/.gpu_bench/workloads.")
+                          "wait on single-line retakes. Chat: batch jobs arrive at once while other users wait on "
+                          "short interactive requests. Arrival times follow the chosen model's speed. "
+                          "Saved to ~/.gpu_bench/workloads.")
             note.setWordWrap(True)
             note.setStyleSheet("color: gray")
             buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
@@ -247,11 +258,13 @@ if Qt is not None:
             layout.addWidget(buttons)
 
         def _preset_changed(self, *_args):
-            narration = self.preset.currentData() == "narration"
-            for _label, widget in self.narration_rows:
-                self.form.setRowVisible(widget, narration)
-            for _label, widget in self.traffic_rows:
-                self.form.setRowVisible(widget, not narration)
+            preset = self.preset.currentData()
+            for rows, kind in ((self.narration_rows, "narration"), (self.chat_rows, "chat"), (self.traffic_rows, "traffic")):
+                for _label, widget in rows:
+                    self.form.setRowVisible(widget, preset == kind)
+            wanted = {"narration": "example-tts", "chat": "llm"}.get(preset)
+            if wanted and self.model.findText(wanted) >= 0 and not self.model.currentText().startswith(wanted):
+                self.model.setCurrentText(wanted)
             self.adjustSize()
 
         def _create(self):
@@ -276,6 +289,12 @@ if Qt is not None:
                     data = workloads.generate_narration(
                         name, self.users.value(), self.script_users.value(),
                         (self.seg_min.value(), self.seg_max.value()), self.retakes.value(),
+                        model=model, model_name=model_name, seed=self.seed.value(),
+                    )
+                elif self.preset.currentData() == "chat":
+                    data = workloads.generate_chat_batch(
+                        name, self.chat_users.value(), self.batch_users.value(),
+                        (self.batch_min.value(), self.batch_max.value()), self.interactive.value(),
                         model=model, model_name=model_name, seed=self.seed.value(),
                     )
                 else:

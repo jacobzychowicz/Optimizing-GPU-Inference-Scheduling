@@ -35,9 +35,9 @@ More detail, the simulated comparison, and how to reproduce each number are in [
 ## What it does
 
 - Simulates a workload in milliseconds from a model's timing formula, and calibrates that formula from a real GPU run so simulations match your hardware.
-- Replays arrivals in real time on a real model: XTTS-v2 voice cloning, a PyTorch load generator, your own Python model, or your own model server in any language. It records GPU utilization and memory while it runs.
+- Replays arrivals in real time on a real model: a Hugging Face language model (Qwen2.5 by default), XTTS-v2 voice cloning, a PyTorch load generator, your own Python model, or your own model server in any language. It records GPU utilization and memory while it runs.
 - Runs on any Linux GPU server over SSH with nothing installed there. Each run copies the code over, streams results back, and deletes its files. Key or password login.
-- Generates traffic: narration bursts with retakes, or steady, bursty, and ramping request streams.
+- Generates traffic: batch jobs alongside interactive chat requests, narration bursts with retakes, or steady, bursty, and ramping request streams. Arrival times follow the chosen model's speed.
 - Comes as a desktop app (Windows and Linux) with charts, a per-request timeline, run history, and CSV/JSON/PNG export, and as a command line with the same features.
 
 Scheduling is non-preemptive and per request: whenever the GPU is free, the scheduler picks which waiting request runs next. A scheduler is one Python function, so trying a new policy takes a few lines.
@@ -108,6 +108,12 @@ python3 -m venv ~/gpu-bench-env
 
 The last line should print `True` and your GPU's name. On Windows, pick the CUDA build at [pytorch.org](https://pytorch.org/get-started/locally/) instead, because the default Windows package is CPU only.
 
+For the language model (`llm`, Qwen2.5-1.5B-Instruct), add Hugging Face transformers. The model is about 3 GB and fits on a 10 GB GPU:
+
+```bash
+~/gpu-bench-env/bin/pip install "transformers>=4.57,<5"
+```
+
 For the voice-cloning model (`xtts`), also install Coqui TTS and its audio dependencies:
 
 ```bash
@@ -115,7 +121,7 @@ sudo apt install ffmpeg
 ~/gpu-bench-env/bin/pip install torchaudio "coqui-tts[codec]" six "transformers>=4.57,<5"
 ```
 
-Keep the `transformers` pin. XTTS doesn't work with transformers 5.x yet. The model itself (about 2 GB) downloads the first time it runs.
+Keep the `transformers` pin. XTTS doesn't work with transformers 5.x yet. Both models download the first time they run.
 
 ### 4. Connect to the server (skip if the GPU is on this computer)
 
@@ -143,16 +149,29 @@ If the GPU is on the computer you're using, choose **This computer** instead. Th
 In the window, choose your server under **Run on**, select **Live on GPU**, and set Repeats to 3.
 
 1. Check the GPU does real work: workload `token-mix`, model `synthetic-gpu`, a few schedulers, **Run**. The **gpu busy %** column should be well above zero.
-2. The voice-cloning test: workload `narration-small`, model `xtts`, schedulers `fifo`, `fair_share` and `retake_first`. The first time, the app asks you to accept the [Coqui Public Model License](https://coqui.ai/cpml), which allows non-commercial use only. Each scheduler takes a few minutes on a mid-range GPU.
+2. The language-model test: workload `chat-batch`, model `llm`, schedulers `fifo`, `fair_share`, `retake_first` and `shortest_predicted`. Two users submit batch jobs of long generations while four others send short chat requests. Each scheduler takes about 3 minutes on an RTX 3080.
+3. The voice-cloning test: workload `narration-small`, model `xtts`, schedulers `fifo`, `fair_share` and `retake_first`. The first time, the app asks you to accept the [Coqui Public Model License](https://coqui.ai/cpml), which allows non-commercial use only. Each scheduler takes a few minutes on a mid-range GPU.
 
 From a terminal:
 
 ```
 python -m gpu_bench token-mix --model synthetic-gpu --live --repeat 3 --host gpu-box
+python -m gpu_bench chat-batch fifo fair_share retake_first shortest_predicted --model llm --live --repeat 3 --host gpu-box --save
 python -m gpu_bench narration-small fifo fair_share retake_first --model xtts --live --repeat 3 --host gpu-box --save --accept-cpml
 ```
 
-Leave out `--host gpu-box` to run on this computer. Models listed as formula-only (`example-tts`, `example-llm`) or marked "template, no GPU work" (`example-worker`) only wait out each request's predicted time in a live run. The app labels those runs, because the GPU does nothing in them.
+Leave out `--host gpu-box` to run on this computer.
+
+The sample workloads' arrival times assume each model's built-in timing guess. For timing that matches your GPU, calibrate from a live run, then generate a fresh workload with the calibrated model. Arrival times follow the model's speed, so interactive requests are spread across the whole run:
+
+```
+python -m gpu_bench history list
+python -m gpu_bench calibrate 1 --save                       # saves llm-calibrated; prints how well it fits
+python -m gpu_bench generate chat-mygpu --preset chat --model llm-calibrated
+python -m gpu_bench chat-mygpu fifo fair_share retake_first shortest_predicted --model llm --live --repeat 3 --host gpu-box --save
+```
+
+Models listed as formula-only (`example-tts`, `example-llm`) or marked "template, no GPU work" (`example-worker`) only wait out each request's predicted time in a live run. The app labels those runs, because the GPU does nothing in them.
 
 ### If something goes wrong
 
@@ -163,7 +182,7 @@ The connection test and the run log say what's missing. The common cases:
 | `no NVIDIA GPU found` | The driver isn't installed or `nvidia-smi` isn't on the PATH. Runs still work, but GPU use isn't recorded. |
 | `torch: not installed in ...` | The host's Python setting points at a Python without PyTorch. Set it to the environment from step 3. |
 | `torch: ... CPU only` | Either the PyTorch package is a CPU-only build, or the driver is older than the CUDA version that PyTorch build needs. A live run prints which. |
-| `XTTS needs ...` | Install the named package into the Python shown in the message. The message includes the full command. |
+| `XTTS needs ...` or `the LLM backend needs ...` | Install the named package into the Python shown in the message. The message includes the full command. |
 | `XTTS doesn't work with transformers 5.x` | `pip install "transformers>=4.57,<5"` in that environment. |
 | `Permission denied` / `Host key verification failed` | Log in once with plain `ssh you@your-server`, then try again. |
 | `... sizes each request by input.max_tokens ...` | The workload and model don't match (text vs tokens). The message lists the models that fit. |
@@ -193,7 +212,7 @@ python -m gpu_bench <workload> [scheduler ...]    compare schedulers on a worklo
 python -m gpu_bench gpus [--host NAME]            GPUs, driver, PyTorch and CUDA
 python -m gpu_bench hosts [list | add | remove | test]
 python -m gpu_bench history [list | show N | export N FILE]
-python -m gpu_bench generate NAME [--preset narration|traffic] ...
+python -m gpu_bench generate NAME [--preset narration|chat|traffic] ...
 python -m gpu_bench calibrate N [--save]          fit the simulator to live run N
 ```
 
@@ -203,9 +222,9 @@ A file path works anywhere a name does. Add `-h` to any command for all of its o
 
 | | |
 | --- | --- |
-| Workloads | `narration-small` (2 scripts and 8 retakes from other users), `mixed-lengths`, `priority-mix`, `token-mix` |
-| Models | `xtts` (real voice cloning, XTTS-v2), `synthetic-gpu` (PyTorch matrix multiplies sized to each request), `example-tts` and `example-llm` (timing formulas only), `example-worker` (template for your own model server) |
-| Schedulers | `fifo`, `shortest_predicted`, `priority`, `aging` (priority grows while a request waits), `fair_share` (the user with the fewest waiting requests goes next), `retake_first` (earliest deadline first: retakes should start within 2 s, sentences within 10 min) |
+| Workloads | `chat-batch` (2 batch jobs of long generations and 20 chat requests from other users), `narration-small` (2 scripts and 8 retakes from other users), `mixed-lengths`, `priority-mix`, `token-mix` |
+| Models | `llm` (real language model, Qwen2.5-1.5B-Instruct), `xtts` (real voice cloning, XTTS-v2), `synthetic-gpu` (PyTorch matrix multiplies sized to each request), `example-tts` and `example-llm` (timing formulas only), `example-worker` (template for your own model server) |
+| Schedulers | `fifo`, `shortest_predicted`, `priority`, `aging` (priority grows while a request waits), `fair_share` (the user with the fewest waiting requests goes next), `retake_first` (earliest deadline first: interactive requests and retakes should start within 2 s, batch requests and script sentences within 10 min) |
 
 Each run reports, per scheduler: mean and p95 latency (arrival to finish), mean wait, and requests per second, overall and for each kind of request. Live runs add GPU utilization, peak GPU memory, and the spread across repeats.
 
