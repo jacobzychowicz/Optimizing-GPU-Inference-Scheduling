@@ -1,12 +1,55 @@
-# Results: one-line retakes vs. long scripts
+# Results: interactive vs. batch requests on a shared GPU
 
-The headline numbers come from a real GPU; see [Live on an RTX 3080](#live-on-an-rtx-3080). The simulated sections show how the same comparison looks before any hardware is involved.
+Two live runs on one NVIDIA RTX 3080, with the same question: when a big batch job and people waiting on single requests share a GPU, which scheduling policy is fair to the people waiting, and what does it cost?
 
-## The problem
+- [Language model on an RTX 3080](#language-model-on-an-rtx-3080): Qwen2.5-1.5B-Instruct, chat requests vs. batch generation jobs.
+- [Voice cloning live on an RTX 3080](#voice-cloning-live-on-an-rtx-3080): Coqui XTTS-v2, one-line retakes vs. full scripts.
+- The simulated sections show how the voice-cloning comparison looks before any hardware is involved.
+
+## Language model on an RTX 3080
+
+Qwen2.5-1.5B-Instruct (fp16, Hugging Face transformers) on an RTX 3080 (10 GB) in an Ubuntu server, driven from a Windows laptop over SSH. Each request generates exactly its `max_tokens`, greedy, so runs are repeatable. Two users each submit a batch job at once (59 requests in total, median 99 tokens); four other users send 20 chat requests (median 40 tokens) spread over the run. Each scheduler ran the workload 3 times; the numbers are averages.
+
+The workload's arrival times come from the calibrated model, so the chat requests land across the whole run rather than all at the start:
+
+```
+python -m gpu_bench chat-batch fifo --model llm --live --host gpu-box --save     # short run to measure the GPU
+python -m gpu_bench calibrate 1 --save                                           # fit: -6.3 ms + 18.292 ms per token, R² 0.999
+python -m gpu_bench generate chat-3080 --preset chat --model llm-calibrated
+python -m gpu_bench chat-3080 fifo fair_share retake_first shortest_predicted --model llm --live --repeat 3 --host gpu-box --save
+```
+
+| scheduler | interactive mean | interactive p95 | batch mean | batch p95 | all requests | req/s | GPU busy | peak GPU memory |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| fifo | 71.9 s | 109.8 s | 62.1 s | 113.5 s | 64.6 s | 0.552 | 41% | 3.7 GB |
+| **fair_share** | **2.41 s** | **4.7 s** | 70.6 s | 127.1 s | 53.3 s | 0.562 | 42% | 3.7 GB |
+| **retake_first** | **2.18 s** | **3.7 s** | 68.3 s | 123.6 s | 51.5 s | 0.576 | 43% | 3.7 GB |
+| shortest_predicted | 2.15 s | 3.2 s | 50.7 s | 129.0 s | 38.4 s | 0.573 | 43% | 3.7 GB |
+
+![Latency by scheduler for the language model](images/llm-charts.png)
+
+- **Chat requests: 71.9 s with FIFO, 2.4 s with fair share (30×).** Under fair share a chat request waits about 1.6 s on average, roughly the remainder of the generation already running, then takes under a second of its own.
+- **Batch work pays 10–14%** (62.1 s to 68–71 s on average), and throughput stays at 0.55–0.58 requests per second.
+- **Shortest-job-first does well here** because chat requests really are shorter than batch requests. It has the best overall average (38.4 s) and still the worst batch p95 (129 s): the longest generations keep getting pushed back. Compare the voice-cloning run below, where interactive requests aren't shorter and it fails them.
+- **Repeatable:** the mean latency varied by 0.2 to 1.4 s across the 3 repeats.
+
+**Simulation vs. reality.** The simulator was calibrated on the short `chat-batch` run only, then asked to predict this different workload:
+
+| scheduler | interactive: live | simulated | all requests: live | simulated | error |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| fifo | 71.9 s | 67.7 s | 64.6 s | 62.0 s | -4.0% |
+| fair_share | 2.41 s | 2.22 s | 53.3 s | 52.2 s | -2.2% |
+| retake_first | 2.18 s | 2.33 s | 51.5 s | 52.2 s | +1.3% |
+| shortest_predicted | 2.15 s | 1.89 s | 38.4 s | 38.8 s | +1.0% |
+
+It got the overall mean within 1–4% for every scheduler and predicted a 30.5× improvement for chat requests (measured: 29.8×). That's what the simulator is for: try a policy in milliseconds, then confirm it on hardware.
+
+
+## Voice cloning: the problem
 
 A voice-cloning narration app splits each script into one TTS request per sentence. When a creator pastes a long script, hundreds of requests reach the GPU at once. When another creator retakes a single line, they sit waiting for one short request. With first come, first served, that retake waits behind every sentence of every script ahead of it.
 
-## Simulation (no GPU)
+## Voice cloning: simulation (no GPU)
 
 `narration-small`: 2 users submit scripts (70 sentences total), and a third user makes 8 single-line retakes while the scripts are being voiced. The model is `example-tts` (40 ms + 3 ms per character).
 
@@ -30,7 +73,7 @@ Throughput is identical by construction: scheduling is non-preemptive and the GP
 ![charts](images/charts.png)
 ![timeline: red = retakes](images/timeline.png)
 
-## Larger simulation: `narration-busy`
+## Voice cloning: larger simulation (`narration-busy`)
 
 The same scenario at a more realistic size: 4 users, 2 of whom submit full scripts (389 sentences in total, about 2.5 minutes of GPU time), and 20 single-line retakes from the other two. The workload is generated with a fixed seed, so these commands reproduce the table exactly:
 
@@ -52,7 +95,7 @@ python -m gpu_bench narration-busy fifo shortest_predicted fair_share retake_fir
 
 These are simulated with the `example-tts` formula (40 ms + 3 ms per character), not measured on a GPU.
 
-## Live on an RTX 3080
+## Voice cloning live on an RTX 3080
 
 The same `narration-small` workload, run for real: Coqui XTTS-v2 generating every sentence on an NVIDIA GeForce RTX 3080 (10 GB, driver 595.99) in an Ubuntu server, driven from a Windows 11 laptop over SSH. Each scheduler ran the workload 3 times, and the numbers are the averages.
 

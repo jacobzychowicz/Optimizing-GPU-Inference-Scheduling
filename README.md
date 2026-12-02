@@ -5,32 +5,57 @@
 
 When several people share one GPU, the order requests run in decides who waits. This tool replays realistic inference traffic through different scheduling policies and measures the result, either in a fast simulation or live on a real GPU, locally or on a server over SSH.
 
-I've been interested in scheduling for a while: when many requests compete for one resource, the order they run in quietly decides who has a good experience and who doesn't. I ran into a concrete case of it while building a voice-cloning narration app. Each script is split into one text-to-speech request per sentence, so a single long script can put hundreds of requests on the GPU at once. When another user re-records one line, that request waits behind all of them under first-come-first-served.
+I've been interested in scheduling for a while: when many requests compete for one resource, the order they run in quietly decides who has a good experience and who doesn't. I ran into a concrete case of it while building a voice-cloning narration app. Each script is split into one text-to-speech request per sentence, so a single long script can put hundreds of requests on the GPU at once. When another user re-records one line, that request waits behind all of them under first-come-first-served. The same thing happens in any shared AI service: one user's batch job of long generations makes everyone else's quick question wait. So I tested both, a language model and a voice model, on the same GPU.
 
 I wanted to optimize that, and to do it with measurements rather than guesses: which policy actually fixes the wait, what it costs everyone else, and whether a simulation can predict the answer before touching real hardware. This tool is how I found out.
 
 ## Results on an RTX 3080
 
-Real voice cloning (Coqui XTTS-v2) on an RTX 3080, driven from a Windows laptop over SSH. Two users submit scripts (70 sentences in total) while a third makes 8 one-line retakes. Each scheduler ran the workload 3 times; the numbers are averages.
+Both runs used one NVIDIA RTX 3080 in a Linux server, driven from a Windows laptop over SSH. Every scheduler ran each workload 3 times, and the numbers are averages. "Interactive" means someone is waiting on that one request; "batch" means it's part of a big job someone submitted.
 
-![Latency by scheduler and request kind, measured on the RTX 3080](docs/images/live-charts.png)
+### Language model: Qwen2.5-1.5B-Instruct
+
+Two users each submit a batch job (59 long generations in total, about 100 tokens each) while four other users send 20 short chat requests (about 40 tokens) spread over the run.
+
+![Latency by scheduler for the language model on the RTX 3080](docs/images/llm-charts.png)
+
+| scheduler | interactive latency | batch latency | all requests | throughput |
+| --- | ---: | ---: | ---: | ---: |
+| fifo | 71.9 s | 62.1 s | 64.6 s | 0.55 req/s |
+| **fair_share** | **2.4 s** | 70.6 s | 53.3 s | 0.56 req/s |
+| **retake_first** (earliest deadline) | **2.2 s** | 68.3 s | 51.5 s | 0.58 req/s |
+| shortest_predicted | 2.2 s | 50.7 s | 38.4 s | 0.57 req/s |
+
+Under FIFO, a chat request waited 72 s behind the batch jobs. Fair share brought that down to 2.4 s, 30× faster, with batch requests finishing 14% later and the same throughput. Shortest-job-first did even better on average here, because the chat requests really are the short ones.
+
+### Voice cloning: Coqui XTTS-v2
+
+Two users submit scripts (70 sentences in total) while a third makes 8 one-line retakes.
+
+![Latency by scheduler and request kind for voice cloning on the RTX 3080](docs/images/live-charts.png)
 
 | scheduler | retake latency | script sentence latency | all requests | throughput |
 | --- | ---: | ---: | ---: | ---: |
 | fifo | 158.0 s | 89.3 s | 96.4 s | 0.39 req/s |
 | **fair_share** | **6.2 s** | 106.2 s | 96.0 s | 0.40 req/s |
-| **retake_first** | **6.0 s** | 107.3 s | 96.9 s | 0.39 req/s |
+| **retake_first** (earliest deadline) | **6.0 s** | 107.3 s | 96.9 s | 0.39 req/s |
 | priority | 6.1 s | 108.6 s | 98.1 s | 0.39 req/s |
 | shortest_predicted | 79.2 s | 76.7 s | 77.0 s | 0.39 req/s |
 | aging | 153.7 s | 87.4 s | 94.2 s | 0.40 req/s |
 
-Switching from FIFO to fair share cut the time a retake takes from 158 s to 6.2 s, about 25× faster. Script sentences finished 19% later, and throughput didn't change. The GPU does the same work either way; only the order changes. The average over all requests barely moves (96.4 s vs 96.0 s), which is why looking only at averages would miss the whole effect. The simulator predicted a 21× improvement for the same workload before any GPU was involved.
+Fair share cut a retake from 158 s to 6.2 s, about 25× faster, with script sentences finishing 19% later. Here the average over all requests barely moves (96.4 s vs 96.0 s), so a dashboard showing mean latency would call the two policies equal.
 
-Shortest-predicted-first has the best overall average, but it treats a retake like any other sentence, so retakes still waited 79 s. Aging, at its default rate, behaves almost like FIFO here because every sentence takes a few seconds. Runs repeated within 2% of each other. The GPU averaged 42% busy: XTTS generates audio one step at a time for one request at a time, which leaves room for batching.
+### What the two runs show
 
-![The desktop app after the live run: per-scheduler table and a timeline of every request. Red bars are retakes.](docs/images/live-results.png)
+- **Fair share and earliest-deadline-first fixed the wait on both models**, 25–30× faster for the person waiting, at a 10–20% cost to batch work.
+- **Throughput never changed.** The GPU does the same work in a different order; only who waits changes.
+- **Shortest-job-first only works when "urgent" happens to mean "short".** On the language model, chat requests are shorter than batch ones, so it shone. On voice cloning, a retake is an ordinary sentence, and it left retakes waiting 79 s.
+- **The simulator predicts the hardware.** Calibrated on one short live run (18.3 ms per generated token, R² 0.999), it predicted the full language-model comparison, a different workload, within 1–4% on overall latency for every scheduler, and the 30× gap itself.
+- **The GPU was only about 42% busy** in both runs, because each model handles one request at a time. Batching requests is the next thing to measure.
 
-More detail, the simulated comparison, and how to reproduce each number are in [docs/results.md](docs/results.md).
+![The desktop app after the voice-cloning run: per-scheduler table and a timeline of every request. Red bars are retakes.](docs/images/live-results.png)
+
+Full numbers (p95, GPU use, memory, simulation vs. live) and how to reproduce each run are in [docs/results.md](docs/results.md).
 
 ## What it does
 
