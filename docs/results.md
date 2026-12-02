@@ -28,6 +28,10 @@ python -m gpu_bench chat-3080 fifo fair_share retake_first shortest_predicted --
 
 ![Latency by scheduler for the language model](images/llm-charts.png)
 
+Same run with FIFO left out, to compare the other three up close. Every chat request finished within 5 s under all three. Shortest-job-first has the fastest typical chat request (median 1.9 s vs 2.2–2.5 s) but the slowest single one (4.9 s), because a chat request that asks for more tokens can be passed over by shorter work. Fair share and earliest-deadline-first keep every request under about 4 s. (Curves show the last of the 3 repeats.)
+
+![The same chart without FIFO](images/llm-charts-no-fifo.png)
+
 - **Chat requests: 71.9 s with FIFO, 2.4 s with fair share (30×).** Under fair share a chat request waits about 1.6 s on average, roughly the remainder of the generation already running, then takes under a second of its own.
 - **Batch work pays 10–14%** (62.1 s to 68–71 s on average), and throughput stays at 0.55–0.58 requests per second.
 - **Shortest-job-first does well here** because chat requests really are shorter than batch requests. It has the best overall average (38.4 s) and still the worst batch p95 (129 s): the longest generations keep getting pushed back. Compare the voice-cloning run below, where interactive requests aren't shorter and it fails them.
