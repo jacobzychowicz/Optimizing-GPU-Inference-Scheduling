@@ -301,10 +301,10 @@ pip install pyinstaller -r requirements-gui.txt && python build.py    # builds t
 python docs/make_images.py [result.json]                             # regenerates the simulated-result images
 ```
 
-PyInstaller can't cross-compile, so build each app on its own OS. The `release` workflow builds both on GitHub: run it from the Actions tab, or push a tag (`git tag v1.0.0 && git push --tags`) to attach the apps to a release. CI runs the tests on Windows and Linux, from Python 3.8 to 3.13, plus a job that drives live runs over SSH against a stand-in GPU.
+PyInstaller can't cross-compile, so build each app on its own OS. The `release` workflow builds both on GitHub: run it from the Actions tab, or push a version tag (`git tag v1.2.0 && git push origin v1.2.0`) to publish a release with both apps attached. CI runs the tests on Windows and Linux, from Python 3.8 to 3.13, plus a job that drives live runs over SSH against a stand-in GPU.
 
 Next on the list: batching and multiple concurrent requests per GPU, and preemptive policies.
 
 ## License
 
-MIT. The XTTS-v2 model weights have their own non-commercial license, the [Coqui Public Model License](https://coqui.ai/cpml).
+MIT. The models it can download have their own licenses: Qwen2.5-1.5B-Instruct is Apache 2.0, and XTTS-v2 is under the non-commercial [Coqui Public Model License](https://coqui.ai/cpml).
